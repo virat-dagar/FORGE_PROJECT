@@ -15,6 +15,8 @@ const requireAuth = require("../middleware/requireAuth");
 const router = express.Router();
 router.use(requireAuth);
 
+const { listActivity } = require("../controllers/activityController");
+
 router.post("/", createProject);
 router.get("/", listProjects);
 router.get("/:id", getProject);
@@ -24,4 +26,5 @@ router.get("/:id/members", listMembers);
 router.post("/:id/members", inviteMember);
 router.delete("/:id/members/:userId", removeMember);
 
+router.get("/:id/activity", listActivity);
 module.exports = router;

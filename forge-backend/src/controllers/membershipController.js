@@ -1,6 +1,7 @@
 const User = require("../models/User");
 const Membership = require("../models/Membership");
 const { assertProjectAccess, sendAccessError } = require("../utils/access");
+const { recordActivity } = require("../utils/activity");
 
 exports.listMembers = async (req, res) => {
   const check = await assertProjectAccess(
@@ -45,6 +46,15 @@ exports.inviteMember = async (req, res) => {
     user: user._id,
     role,
   });
+  await recordActivity({
+    projectId: req.params.id,
+    actor: req.user._id,
+    actorName: req.user.name,
+    action: "MEMBER_INVITED",
+    entityType: "MEMBERSHIP",
+    entityId: membership._id,
+    summary: `${req.user.name} invited ${user.name} as ${role}`,
+  });
 
   res
     .status(201)
@@ -70,5 +80,15 @@ exports.removeMember = async (req, res) => {
   }
 
   await target.deleteOne();
+  const removed = await User.findById(req.params.userId).select("name");
+  await recordActivity({
+    projectId: req.params.id,
+    actor: req.user._id,
+    actorName: req.user.name,
+    action: "MEMBER_REMOVED",
+    entityType: "MEMBERSHIP",
+    entityId: req.params.userId,
+    summary: `${req.user.name} removed ${removed?.name || "a member"}`,
+  });
   res.json({ message: "Member removed" });
 };

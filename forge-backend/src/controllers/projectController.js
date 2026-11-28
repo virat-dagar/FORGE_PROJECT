@@ -2,6 +2,7 @@ const Project = require("../models/Project");
 const Membership = require("../models/Membership");
 const Task = require("../models/Task");
 const { assertProjectAccess, sendAccessError } = require("../utils/access");
+const { recordActivity } = require("../utils/activity");
 
 exports.createProject = async (req, res) => {
   const { name, description } = req.body;
@@ -18,6 +19,15 @@ exports.createProject = async (req, res) => {
     project: project._id,
     user: req.user._id,
     role: "OWNER",
+  });
+  await recordActivity({
+    projectId: project._id,
+    actor: req.user._id,
+    actorName: req.user.name,
+    action: "PROJECT_CREATED",
+    entityType: "PROJECT",
+    entityId: project._id,
+    summary: `${req.user.name} created the project`,
   });
 
   res.status(201).json({ project });

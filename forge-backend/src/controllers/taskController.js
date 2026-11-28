@@ -3,6 +3,7 @@ const Task = require("../models/Task");
 const Membership = require("../models/Membership");
 const { emitToProject } = require("../socket");
 const { assertProjectAccess, sendAccessError } = require("../utils/access");
+const { recordActivity } = require("../utils/activity");
 
 const PRIORITIES = ["LOW", "MEDIUM", "HIGH", "URGENT"];
 
@@ -68,6 +69,15 @@ exports.createTask = async (req, res) => {
 
   emitToProject(projectId, "TASK_CREATED", { task });
   res.status(201).json({ task });
+  await recordActivity({
+    projectId,
+    actor: req.user._id,
+    actorName: req.user.name,
+    action: "TASK_CREATED",
+    entityType: "TASK",
+    entityId: task._id,
+    summary: `${req.user.name} created "${task.title}"`,
+  });
 };
 
 exports.listTasks = async (req, res) => {
@@ -124,4 +134,17 @@ exports.updateTask = async (req, res) => {
 
   emitToProject(task.project, "TASK_UPDATED", { task });
   res.json({ task });
+  const what =
+    status !== undefined
+      ? `moved "${task.title}" to ${task.status.replace("_", " ")}`
+      : `updated "${task.title}"`;
+  await recordActivity({
+    projectId: task.project,
+    actor: req.user._id,
+    actorName: req.user.name,
+    action: "TASK_UPDATED",
+    entityType: "TASK",
+    entityId: task._id,
+    summary: `${req.user.name} ${what}`,
+  });
 };

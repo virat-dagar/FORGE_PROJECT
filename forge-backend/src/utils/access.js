@@ -1,6 +1,8 @@
 const mongoose = require("mongoose");
 const Project = require("../models/Project");
 const Membership = require("../models/Membership");
+const User = require("../models/User");
+const { recordActivity } = require("./activity");
 
 const RANK = { VIEWER: 1, MEMBER: 2, ADMIN: 3, OWNER: 4 };
 
@@ -15,9 +17,21 @@ async function assertProjectAccess(projectId, userId, minRole = "VIEWER") {
     project: projectId,
     user: userId,
   });
-  if (!membership) return { status: 403 };
 
-  if (RANK[membership.role] < RANK[minRole]) return { status: 403 };
+  const denied = !membership || RANK[membership.role] < RANK[minRole];
+  if (denied) {
+    const user = await User.findById(userId).select("name");
+    await recordActivity({
+      projectId,
+      actor: userId,
+      actorName: user?.name,
+      action: "ACCESS_DENIED",
+      entityType: "ACCESS",
+      entityId: projectId,
+      summary: `${user?.name || "Unknown user"} was denied access (needs ${minRole})`,
+    });
+    return { status: 403 };
+  }
 
   return { project, membership };
 }

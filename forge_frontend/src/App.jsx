@@ -3,6 +3,7 @@ import { api } from "./api";
 import { connectSocket } from "./socket";
 import MembersPanel from "./components/MembersPanel";
 import TaskDetail from "./components/TaskDetail";
+import ActivityFeed from "./components/ActivityFeed";
 
 const COLUMNS = ["TODO", "IN_PROGRESS", "DONE"];
 
@@ -22,6 +23,7 @@ export default function App() {
   const [mode, setMode] = useState("login");
   const [newProject, setNewProject] = useState("");
   const [newTask, setNewTask] = useState("");
+  const [activity, setActivity] = useState([]);
 
   // Load user and projects once we have a token
   useEffect(() => {
@@ -64,10 +66,26 @@ export default function App() {
       setTasks((prev) => prev.map((t) => (t._id === task._id ? task : t)));
     });
 
+    socket.on("ACTIVITY_CREATED", ({ activity: entry }) => {
+      setActivity((prev) =>
+        prev.some((a) => a._id === entry._id)
+          ? prev
+          : [entry, ...prev].slice(0, 100),
+      );
+    });
+
     return () => {
       socket.emit("project:leave", project._id);
       socket.disconnect();
     };
+  }, [token, project]);
+
+  // Activity Feed
+  useEffect(() => {
+    if (!token || !project) return;
+    api(`/projects/${project._id}/activity?limit=50`, { token })
+      .then((d) => setActivity(d.activity))
+      .catch((e) => setError(e.message));
   }, [token, project]);
 
   function logout() {
@@ -201,6 +219,7 @@ export default function App() {
             onClick={() => {
               setProject(null);
               setSelectedTaskId(null);
+              setActivity([]);
             }}
           >
             ← Projects
@@ -270,12 +289,15 @@ export default function App() {
             ))}
           </div>
 
-          <MembersPanel
-            token={token}
-            projectId={project._id}
-            myRole={project.myRole}
-            myId={user?._id}
-          />
+          <div className="sidebar">
+            <MembersPanel
+              token={token}
+              projectId={project._id}
+              myRole={project.myRole}
+              myId={user?._id}
+            />
+            <ActivityFeed items={activity} />
+          </div>
         </div>
 
         {selectedTask && (
