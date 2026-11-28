@@ -5,6 +5,7 @@ const { emitToProject } = require("../socket");
 const { assertProjectAccess, sendAccessError } = require("../utils/access");
 const { recordActivity } = require("../utils/activity");
 const Comment = require("../models/Comment");
+const { validateDependencies, getBlockers } = require("../utils/dependencies");
 
 const PRIORITIES = ["LOW", "MEDIUM", "HIGH", "URGENT"];
 
@@ -72,6 +73,9 @@ exports.createTask = async (req, res) => {
   });
   if (error) return res.status(400).json({ message: error });
 
+  const depError = await validateDependencies(projectId, null, dependsOn);
+  if (depError) return res.status(400).json({ message: depError });
+
   const task = await Task.create({
     title,
     description,
@@ -113,8 +117,7 @@ exports.listTasks = async (req, res) => {
 
 exports.updateTask = async (req, res) => {
   const { taskId } = req.params;
-  const { title, description, status, priority, assignee, dueDate } = req.body;
-
+  const { title, description, status, priority, assignee, dueDate, dependsOn } = req.body;
   if (!mongoose.isValidObjectId(taskId)) {
     return res.status(404).json({ message: "Task not found" });
   }
@@ -131,6 +134,34 @@ exports.updateTask = async (req, res) => {
     dueDate,
   });
   if (error) return res.status(400).json({ message: error });
+
+  if (status === "IN_PROGRESS" || status === "DONE") {
+    const blockers = await getBlockers(task._id);
+    if (blockers.length > 0) {
+      return res.status(400).json({
+        message: `Blocked by: ${blockers.join(", ")}`,
+        blockers,
+      });
+    }
+  }
+
+  if (dependsOn !== undefined) {
+    const adminCheck = await assertProjectAccess(
+      task.project,
+      req.user._id,
+      "ADMIN",
+    );
+    if (adminCheck.status) return sendAccessError(res, adminCheck);
+
+    const depError = await validateDependencies(
+      task.project,
+      task._id,
+      dependsOn,
+    );
+    if (depError) return res.status(400).json({ message: depError });
+
+    task.dependsOn = dependsOn;
+  }
 
   if (title !== undefined) {
     if (!title.trim())

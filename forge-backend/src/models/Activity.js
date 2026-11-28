@@ -24,7 +24,9 @@ const activitySchema = new mongoose.Schema(
         "ACCESS_DENIED",
         "COMMENT_ADDED",
         "COMMENT_EDITED",
-        "TASK_DELETED"
+        "TASK_DELETED",
+        "INVITE_ACCEPTED",
+        "INVITE_DECLINED"
       ],
     },
     entityType: {

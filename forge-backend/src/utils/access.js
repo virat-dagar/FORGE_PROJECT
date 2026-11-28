@@ -16,6 +16,7 @@ async function assertProjectAccess(projectId, userId, minRole = "VIEWER") {
   const membership = await Membership.findOne({
     project: projectId,
     user: userId,
+    status: "ACCEPTED",
   });
 
   const denied = !membership || RANK[membership.role] < RANK[minRole];

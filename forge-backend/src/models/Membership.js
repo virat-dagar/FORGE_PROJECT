@@ -14,6 +14,17 @@ const membershipSchema = new mongoose.Schema(
       enum: ["OWNER", "ADMIN", "MEMBER", "VIEWER"],
       default: "MEMBER",
     },
+    // PENDING = invited, waiting for the user to accept. Only ACCEPTED grants access.
+    status: {
+      type: String,
+      enum: ["PENDING", "ACCEPTED"],
+      default: "ACCEPTED",
+    },
+    invitedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
   },
   { timestamps: true },
 );

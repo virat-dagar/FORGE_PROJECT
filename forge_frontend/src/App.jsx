@@ -5,6 +5,7 @@ import MembersPanel from "./components/MembersPanel";
 import TaskDetail from "./components/TaskDetail";
 import ActivityFeed from "./components/ActivityFeed";
 import CommentsPanel from "./components/CommentsPanel";
+import InviteInbox from "./components/InviteInbox";
 
 const COLUMNS = ["TODO", "IN_PROGRESS", "DONE"];
 
@@ -191,7 +192,6 @@ export default function App() {
   async function setStatus(taskId, status) {
     setError("");
     try {
-      // No local update here. The TASK_UPDATED event refreshes the board.
       await api(`/tasks/${taskId}`, {
         method: "PATCH",
         token,
@@ -201,7 +201,6 @@ export default function App() {
       setError(err.message);
     }
   }
-
   async function deleteTask(taskId) {
     if (!window.confirm("Delete this task and its comments?")) return;
     setError("");
@@ -409,6 +408,15 @@ export default function App() {
         />
         <button type="submit">Create</button>
       </form>
+
+      <InviteInbox
+        token={token}
+        onResponded={() =>
+          api("/projects", { token })
+            .then((d) => setProjects(d.projects))
+            .catch(() => {})
+        }
+      />
 
       {error && <p className="error">{error}</p>}
 

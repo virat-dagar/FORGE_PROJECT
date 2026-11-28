@@ -17,6 +17,14 @@ router.use(requireAuth);
 
 const { listActivity } = require("../controllers/activityController");
 
+const {
+  listMyInvites,
+  respondToInvite,
+} = require("../controllers/membershipController");
+
+router.get("/invites", listMyInvites);
+router.post("/invites/:id", respondToInvite);
+
 router.post("/", createProject);
 router.get("/", listProjects);
 router.get("/:id", getProject);

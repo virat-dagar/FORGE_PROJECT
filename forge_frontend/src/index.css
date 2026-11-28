@@ -400,4 +400,32 @@ button {
   gap: 8px;
 }
 
-/* ---------- Narrow screens: stack
+/* ---------- Narrow screens: stack ----------*/
+
+.inbox {
+  background: #161920;
+  border: 1px solid #2a3a5c;
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 16px;
+}
+
+.inbox h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  text-transform: uppercase;
+  color: #8ab4ff;
+}
+
+.invite-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid #222630;
+}
+
+.invite-actions {
+  display: flex;
+  gap: 8px;
+}
