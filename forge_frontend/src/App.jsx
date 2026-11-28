@@ -28,6 +28,7 @@ export default function App() {
   const [activity, setActivity] = useState([]);
   const [comments, setComments] = useState([]);
   const [pendingDelete, setPendingDelete] = useState(null);
+  const [present, setPresent] = useState([]);
 
   // Load user and projects once we have a token
   useEffect(() => {
@@ -95,9 +96,12 @@ export default function App() {
       );
     });
 
+    socket.on("PRESENCE_UPDATED", ({ users }) => setPresent(users));
+
     return () => {
       socket.emit("project:leave", project._id);
       socket.disconnect();
+      setPresent([]);
     };
   }, [token, project]);
 
@@ -309,6 +313,18 @@ export default function App() {
           <span className={`badge badge-${project.myRole?.toLowerCase()}`}>
             {project.myRole}
           </span>
+          <div className="presence">
+            {present.map((u) => (
+              <span key={u._id} className="avatar" title={u.name}>
+                {u.name
+                  .split(" ")
+                  .map((w) => w[0])
+                  .join("")
+                  .slice(0, 2)
+                  .toUpperCase()}
+              </span>
+            ))}
+          </div>
           <span>{user?.name}</span>
           <button onClick={logout}>Log out</button>
         </header>
