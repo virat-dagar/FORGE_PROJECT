@@ -27,6 +27,7 @@ export default function App() {
   const [newTask, setNewTask] = useState("");
   const [activity, setActivity] = useState([]);
   const [comments, setComments] = useState([]);
+  const [pendingDelete, setPendingDelete] = useState(null);
 
   // Load user and projects once we have a token
   useEffect(() => {
@@ -201,11 +202,29 @@ export default function App() {
       setError(err.message);
     }
   }
-  async function deleteTask(taskId) {
-    if (!window.confirm("Delete this task and its comments?")) return;
+
+  // Checks for dependents first. With none, confirm and delete. With some, show the choice box.
+  async function requestDelete(task) {
     setError("");
     try {
-      await api(`/tasks/${taskId}`, { method: "DELETE", token });
+      const d = await api(`/tasks/${task._id}/dependents`, { token });
+      if (d.dependents.length === 0) {
+        if (!window.confirm(`Delete "${task.title}"?`)) return;
+        await runDelete(task._id, null);
+      } else {
+        setPendingDelete({ task, dependents: d.dependents });
+      }
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function runDelete(taskId, mode) {
+    setError("");
+    try {
+      const query = mode ? `?mode=${mode}` : "";
+      await api(`/tasks/${taskId}${query}`, { method: "DELETE", token });
+      setPendingDelete(null);
       if (selectedTaskId === taskId) setSelectedTaskId(null);
     } catch (err) {
       setError(err.message);
@@ -300,6 +319,37 @@ export default function App() {
 
         {error && <p className="error">{error}</p>}
 
+        {pendingDelete && (
+          <div className="delete-box">
+            <p>
+              <strong>"{pendingDelete.task.title}"</strong> is a dependency for{" "}
+              {pendingDelete.dependents.length} task
+              {pendingDelete.dependents.length > 1 ? "s" : ""}:
+            </p>
+            <ul>
+              {pendingDelete.dependents.map((d) => (
+                <li key={d._id}>{d.title}</li>
+              ))}
+            </ul>
+            <div className="delete-actions">
+              <button
+                onClick={() => runDelete(pendingDelete.task._id, "unlink")}
+              >
+                Unlink them and delete this task
+              </button>
+              <button
+                className="danger-btn"
+                onClick={() => runDelete(pendingDelete.task._id, "cascade")}
+              >
+                Delete this task and its dependents
+              </button>
+              <button className="link" onClick={() => setPendingDelete(null)}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+
         <div className="project-layout">
           <div className="main-col">
             <div className="board">
@@ -344,7 +394,7 @@ export default function App() {
                             className="link danger"
                             onClick={(e) => {
                               e.stopPropagation();
-                              deleteTask(t._id);
+                              requestDelete(t);
                             }}
                           >
                             Delete

@@ -3,7 +3,8 @@ const {
   createTask,
   listTasks,
   updateTask,
-  deleteTask
+  deleteTask,
+  listDependents,
 } = require("../controllers/taskController");
 const requireAuth = require("../middleware/requireAuth");
 
@@ -18,5 +19,7 @@ router.get("/projects/:projectId/tasks", listTasks);
 router.patch("/tasks/:taskId", updateTask);
 
 router.delete("/tasks/:taskId", requireAuth, deleteTask);
+
+router.get("/tasks/:taskId/dependents", requireAuth, listDependents);
 
 module.exports = router;

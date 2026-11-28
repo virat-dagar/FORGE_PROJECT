@@ -206,7 +206,29 @@ exports.updateTask = async (req, res) => {
   res.json({ task });
 };
 
-exports.deleteTask = async (req, res) => {
+// Direct dependents: tasks whose dependsOn includes this task
+async function directDependents(taskId, projectId) {
+  return Task.find({ project: projectId, dependsOn: taskId }).select("title");
+}
+
+// Every task that depends on this one, directly or through a chain
+async function allDependents(taskId) {
+  const found = new Map();
+  let frontier = [taskId];
+  while (frontier.length) {
+    const next = await Task.find({ dependsOn: { $in: frontier } }).select("title");
+    frontier = [];
+    for (const t of next) {
+      const key = String(t._id);
+      if (key === String(taskId) || found.has(key)) continue;
+      found.set(key, t);
+      frontier.push(key);
+    }
+  }
+  return [...found.values()];
+}
+
+exports.listDependents = async (req, res) => {
   const { taskId } = req.params;
   if (!mongoose.isValidObjectId(taskId)) {
     return res.status(404).json({ message: "Task not found" });
@@ -215,25 +237,88 @@ exports.deleteTask = async (req, res) => {
   const task = await Task.findById(taskId);
   if (!task) return res.status(404).json({ message: "Task not found" });
 
-  // Deleting a task needs ADMIN or above, not just MEMBER
+  const check = await assertProjectAccess(task.project, req.user._id, "VIEWER");
+  if (check.status) return sendAccessError(res, check);
+
+  const dependents = await directDependents(task._id, task.project);
+  res.json({
+    dependents: dependents.map((d) => ({ _id: d._id, title: d.title })),
+  });
+};
+
+exports.deleteTask = async (req, res) => {
+  const { taskId } = req.params;
+  const mode = req.query.mode; // "unlink", "cascade", or absent
+
+  if (!mongoose.isValidObjectId(taskId)) {
+    return res.status(404).json({ message: "Task not found" });
+  }
+  if (mode !== undefined && !["unlink", "cascade"].includes(mode)) {
+    return res.status(400).json({ message: "mode must be unlink or cascade" });
+  }
+
+  const task = await Task.findById(taskId);
+  if (!task) return res.status(404).json({ message: "Task not found" });
+
+  // Deleting needs ADMIN or above
   const check = await assertProjectAccess(task.project, req.user._id, "ADMIN");
   if (check.status) return sendAccessError(res, check);
 
   const projectId = task.project;
-  const title = task.title;
-  await Comment.deleteMany({ task: task._id });
-  await task.deleteOne();
+  const dependents = await directDependents(task._id, projectId);
 
-  emitToProject(projectId, "TASK_DELETED", { taskId: task._id });
-  res.json({ message: "Task deleted" });
+  // Blocked until the caller chooses how to handle dependents
+  if (dependents.length > 0 && !mode) {
+    return res.status(409).json({
+      message: "Other tasks depend on this one",
+      dependents: dependents.map((d) => ({ _id: d._id, title: d.title })),
+    });
+  }
 
-  await recordActivity({
-    projectId,
-    actor: req.user._id,
-    actorName: req.user.name,
-    action: "TASK_DELETED",
-    entityType: "TASK",
-    entityId: task._id,
-    summary: `${req.user.name} deleted "${title}"`,
-  });
+  const actorInfo = { actor: req.user._id, actorName: req.user.name };
+
+  if (mode === "unlink" && dependents.length > 0) {
+    const ids = dependents.map((d) => d._id);
+    await Task.updateMany({ _id: { $in: ids } }, { $pull: { dependsOn: task._id } });
+
+    const updated = await Task.find({ _id: { $in: ids } });
+    for (const t of updated) {
+      emitToProject(projectId, "TASK_UPDATED", { task: t });
+      await recordActivity({
+        projectId,
+        ...actorInfo,
+        action: "TASK_UPDATED",
+        entityType: "TASK",
+        entityId: t._id,
+        summary: `${req.user.name} unlinked "${t.title}" from "${task.title}"`,
+      });
+    }
+  }
+
+  // Tasks to remove: this one, plus its dependents when cascading
+  const doomed = [task];
+  if (mode === "cascade") {
+    doomed.push(...(await allDependents(task._id)));
+  }
+  const doomedIds = doomed.map((t) => t._id);
+
+  await Comment.deleteMany({ task: { $in: doomedIds } });
+  await Task.deleteMany({ _id: { $in: doomedIds } });
+
+  for (const t of doomed) {
+    emitToProject(projectId, "TASK_DELETED", { taskId: t._id });
+    const isCascade = String(t._id) !== String(task._id);
+    await recordActivity({
+      projectId,
+      ...actorInfo,
+      action: "TASK_DELETED",
+      entityType: "TASK",
+      entityId: t._id,
+      summary: isCascade
+        ? `${req.user.name} deleted "${t.title}" (depended on "${task.title}")`
+        : `${req.user.name} deleted "${t.title}"`,
+    });
+  }
+
+  res.json({ message: "Task deleted", deleted: doomedIds.length });
 };
