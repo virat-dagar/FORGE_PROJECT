@@ -29,6 +29,11 @@ export default function App() {
   const [comments, setComments] = useState([]);
   const [pendingDelete, setPendingDelete] = useState(null);
   const [present, setPresent] = useState([]);
+  const [search, setSearch] = useState("");
+  const [filterAssignee, setFilterAssignee] = useState("");
+  const [filterPriority, setFilterPriority] = useState("");
+  const [filterStatus, setFilterStatus] = useState("");
+  const [projectMembers, setProjectMembers] = useState([]);
 
   // Load user and projects once we have a token
   useEffect(() => {
@@ -110,6 +115,17 @@ export default function App() {
     if (!token || !project) return;
     api(`/projects/${project._id}/activity?limit=50`, { token })
       .then((d) => setActivity(d.activity))
+      .catch((e) => setError(e.message));
+  }, [token, project]);
+
+  useEffect(() => {
+    if (!token || !project) return;
+    api(`/projects/${project._id}/members`, { token })
+      .then((d) =>
+        setProjectMembers(
+          d.members.map((m) => ({ _id: m.user._id, name: m.user.name })),
+        ),
+      )
       .catch((e) => setError(e.message));
   }, [token, project]);
 
@@ -240,6 +256,19 @@ export default function App() {
     return task.dependsOn
       .map((id) => tasks.find((t) => t._id === id))
       .filter((d) => d && d.status !== "DONE");
+  }
+
+  function matchesFilters(t) {
+    if (search.trim() && !t.title.toLowerCase().includes(search.trim().toLowerCase())) {
+      return false;
+    }
+    if (filterAssignee === "__none__" && t.assignee) return false;
+    if (filterAssignee && filterAssignee !== "__none__" && t.assignee !== filterAssignee) {
+      return false;
+    }
+    if (filterPriority && t.priority !== filterPriority) return false;
+    if (filterStatus && t.status !== filterStatus) return false;
+    return true;
   }
 
   // Login / register screen
@@ -373,6 +402,47 @@ export default function App() {
           </div>
         )}
 
+        <div className="filter-bar">
+          <input
+            placeholder="Search tasks"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          <select value={filterAssignee} onChange={(e) => setFilterAssignee(e.target.value)}>
+            <option value="">All assignees</option>
+            <option value="__none__">Unassigned</option>
+            {projectMembers.map((m) => (
+              <option key={m._id} value={m._id}>{m.name}</option>
+            ))}
+          </select>
+          <select value={filterPriority} onChange={(e) => setFilterPriority(e.target.value)}>
+            <option value="">All priorities</option>
+            <option value="LOW">LOW</option>
+            <option value="MEDIUM">MEDIUM</option>
+            <option value="HIGH">HIGH</option>
+            <option value="URGENT">URGENT</option>
+          </select>
+          <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}>
+            <option value="">All statuses</option>
+            <option value="TODO">TODO</option>
+            <option value="IN_PROGRESS">IN PROGRESS</option>
+            <option value="DONE">DONE</option>
+          </select>
+          {(search || filterAssignee || filterPriority || filterStatus) && (
+            <button
+              className="link"
+              onClick={() => {
+                setSearch("");
+                setFilterAssignee("");
+                setFilterPriority("");
+                setFilterStatus("");
+              }}
+            >
+              Clear
+            </button>
+          )}
+        </div>
+
         <div className="project-layout">
           <div className="main-col">
             <div className="board">
@@ -380,7 +450,7 @@ export default function App() {
                 <div key={col} className="column">
                   <h3>{col.replace("_", " ")}</h3>
                   {tasks
-                    .filter((t) => t.status === col)
+                    .filter((t) => t.status === col && matchesFilters(t))
                     .map((t) => (
                       <div
                         key={t._id}

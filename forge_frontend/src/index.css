@@ -67,6 +67,18 @@ button {
   flex: 1;
 }
 
+.filter-bar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.filter-bar input {
+  flex: 1;
+  min-width: 180px;
+}
+
 .error {
   color: #ff7b7b;
 }
