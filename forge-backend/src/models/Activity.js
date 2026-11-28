@@ -22,11 +22,14 @@ const activitySchema = new mongoose.Schema(
         "MEMBER_INVITED",
         "MEMBER_REMOVED",
         "ACCESS_DENIED",
+        "COMMENT_ADDED",
+        "COMMENT_EDITED",
+        "TASK_DELETED"
       ],
     },
     entityType: {
       type: String,
-      enum: ["PROJECT", "TASK", "MEMBERSHIP", "ACCESS"],
+      enum: ["PROJECT", "TASK", "MEMBERSHIP", "ACCESS", "COMMENT"],
       required: true,
     },
     entityId: { type: String, default: null },

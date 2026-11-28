@@ -3,6 +3,7 @@ const {
   createTask,
   listTasks,
   updateTask,
+  deleteTask
 } = require("../controllers/taskController");
 const requireAuth = require("../middleware/requireAuth");
 
@@ -15,5 +16,7 @@ router.get("/projects/:projectId/tasks", listTasks);
 
 // Flat, since a task ID already identifies its project
 router.patch("/tasks/:taskId", updateTask);
+
+router.delete("/tasks/:taskId", requireAuth, deleteTask);
 
 module.exports = router;

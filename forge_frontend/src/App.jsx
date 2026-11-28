@@ -4,6 +4,7 @@ import { connectSocket } from "./socket";
 import MembersPanel from "./components/MembersPanel";
 import TaskDetail from "./components/TaskDetail";
 import ActivityFeed from "./components/ActivityFeed";
+import CommentsPanel from "./components/CommentsPanel";
 
 const COLUMNS = ["TODO", "IN_PROGRESS", "DONE"];
 
@@ -24,6 +25,7 @@ export default function App() {
   const [newProject, setNewProject] = useState("");
   const [newTask, setNewTask] = useState("");
   const [activity, setActivity] = useState([]);
+  const [comments, setComments] = useState([]);
 
   // Load user and projects once we have a token
   useEffect(() => {
@@ -66,6 +68,23 @@ export default function App() {
       setTasks((prev) => prev.map((t) => (t._id === task._id ? task : t)));
     });
 
+    socket.on("TASK_DELETED", ({ taskId }) => {
+      setTasks((prev) => prev.filter((t) => t._id !== taskId));
+      setSelectedTaskId((cur) => (cur === taskId ? null : cur));
+    });
+
+    socket.on("COMMENT_CREATED", ({ comment }) => {
+      setComments((prev) =>
+        prev.some((c) => c._id === comment._id) ? prev : [...prev, comment],
+      );
+    });
+
+    socket.on("COMMENT_UPDATED", ({ comment }) => {
+      setComments((prev) =>
+        prev.map((c) => (c._id === comment._id ? comment : c)),
+      );
+    });
+
     socket.on("ACTIVITY_CREATED", ({ activity: entry }) => {
       setActivity((prev) =>
         prev.some((a) => a._id === entry._id)
@@ -80,13 +99,24 @@ export default function App() {
     };
   }, [token, project]);
 
-  // Activity Feed
+  // Activity feed: initial load
   useEffect(() => {
     if (!token || !project) return;
     api(`/projects/${project._id}/activity?limit=50`, { token })
       .then((d) => setActivity(d.activity))
       .catch((e) => setError(e.message));
   }, [token, project]);
+
+  // Comments for the open task
+  useEffect(() => {
+    if (!token || !selectedTaskId) {
+      setComments([]);
+      return;
+    }
+    api(`/tasks/${selectedTaskId}/comments`, { token })
+      .then((d) => setComments(d.comments))
+      .catch((e) => setError(e.message));
+  }, [token, selectedTaskId]);
 
   function logout() {
     localStorage.removeItem("forge_token");
@@ -130,16 +160,28 @@ export default function App() {
     }
   }
 
+  async function deleteProject(p) {
+    if (!window.confirm(`Delete "${p.name}" and everything in it?`)) return;
+    setError("");
+    try {
+      await api(`/projects/${p._id}`, { method: "DELETE", token });
+      setProjects((prev) => prev.filter((x) => x._id !== p._id));
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
   async function createTask(e) {
     e.preventDefault();
     if (!newTask.trim()) return;
+    setError("");
     try {
+      // No local update here. The TASK_CREATED event adds it to the board.
       await api(`/projects/${project._id}/tasks`, {
         method: "POST",
         token,
         body: { title: newTask },
       });
-      // No local update here. The TASK_CREATED event adds it to the board.
       setNewTask("");
     } catch (err) {
       setError(err.message);
@@ -147,6 +189,7 @@ export default function App() {
   }
 
   async function setStatus(taskId, status) {
+    setError("");
     try {
       // No local update here. The TASK_UPDATED event refreshes the board.
       await api(`/tasks/${taskId}`, {
@@ -154,6 +197,17 @@ export default function App() {
         token,
         body: { status },
       });
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function deleteTask(taskId) {
+    if (!window.confirm("Delete this task and its comments?")) return;
+    setError("");
+    try {
+      await api(`/tasks/${taskId}`, { method: "DELETE", token });
+      if (selectedTaskId === taskId) setSelectedTaskId(null);
     } catch (err) {
       setError(err.message);
     }
@@ -210,6 +264,8 @@ export default function App() {
   // Project board
   if (project) {
     const canWrite = project.myRole !== "VIEWER";
+    const canDeleteTasks =
+      project.myRole === "OWNER" || project.myRole === "ADMIN";
     const selectedTask = tasks.find((t) => t._id === selectedTaskId);
 
     return (
@@ -246,50 +302,63 @@ export default function App() {
         {error && <p className="error">{error}</p>}
 
         <div className="project-layout">
-          <div className="board">
-            {COLUMNS.map((col) => (
-              <div key={col} className="column">
-                <h3>{col.replace("_", " ")}</h3>
-                {tasks
-                  .filter((t) => t.status === col)
-                  .map((t) => (
-                    <div
-                      key={t._id}
-                      className={`task ${t._id === selectedTaskId ? "task-selected" : ""}`}
-                      onClick={() => setSelectedTaskId(t._id)}
-                    >
-                      <div>{t.title}</div>
-                      <div className="task-meta">
-                        <span
-                          className={`prio prio-${t.priority?.toLowerCase()}`}
-                        >
-                          {t.priority}
-                        </span>
-                        {t.dueDate && (
-                          <span className="muted">
-                            Due {new Date(t.dueDate).toLocaleDateString()}
+          <div className="main-col">
+            <div className="board">
+              {COLUMNS.map((col) => (
+                <div key={col} className="column">
+                  <h3>{col.replace("_", " ")}</h3>
+                  {tasks
+                    .filter((t) => t.status === col)
+                    .map((t) => (
+                      <div
+                        key={t._id}
+                        className={`task ${t._id === selectedTaskId ? "task-selected" : ""}`}
+                        onClick={() => setSelectedTaskId(t._id)}
+                      >
+                        <div>{t.title}</div>
+                        <div className="task-meta">
+                          <span
+                            className={`prio prio-${t.priority?.toLowerCase()}`}
+                          >
+                            {t.priority}
                           </span>
+                          {t.dueDate && (
+                            <span className="muted">
+                              Due {new Date(t.dueDate).toLocaleDateString()}
+                            </span>
+                          )}
+                        </div>
+                        <select
+                          value={t.status}
+                          disabled={!canWrite}
+                          onClick={(e) => e.stopPropagation()}
+                          onChange={(e) => setStatus(t._id, e.target.value)}
+                        >
+                          {COLUMNS.map((s) => (
+                            <option key={s} value={s}>
+                              {s.replace("_", " ")}
+                            </option>
+                          ))}
+                        </select>
+                        {canDeleteTasks && (
+                          <button
+                            className="link danger"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              deleteTask(t._id);
+                            }}
+                          >
+                            Delete
+                          </button>
                         )}
                       </div>
-                      <select
-                        value={t.status}
-                        disabled={!canWrite}
-                        onClick={(e) => e.stopPropagation()}
-                        onChange={(e) => setStatus(t._id, e.target.value)}
-                      >
-                        {COLUMNS.map((s) => (
-                          <option key={s} value={s}>
-                            {s.replace("_", " ")}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  ))}
-              </div>
-            ))}
+                    ))}
+                </div>
+              ))}
+            </div>
           </div>
 
-          <div className="sidebar">
+          <div className="side-col">
             <MembersPanel
               token={token}
               projectId={project._id}
@@ -298,17 +367,27 @@ export default function App() {
             />
             <ActivityFeed items={activity} />
           </div>
-        </div>
 
-        {selectedTask && (
-          <TaskDetail
-            key={selectedTask._id}
-            token={token}
-            task={selectedTask}
-            canWrite={canWrite}
-            onClose={() => setSelectedTaskId(null)}
-          />
-        )}
+          {selectedTask && (
+            <div className="detail-col">
+              <TaskDetail
+                key={selectedTask._id}
+                token={token}
+                task={selectedTask}
+                canWrite={canWrite}
+                onClose={() => setSelectedTaskId(null)}
+              >
+                <CommentsPanel
+                  token={token}
+                  taskId={selectedTask._id}
+                  comments={comments}
+                  myId={user?._id}
+                  canWrite={canWrite}
+                />
+              </TaskDetail>
+            </div>
+          )}
+        </div>
       </div>
     );
   }
@@ -338,6 +417,17 @@ export default function App() {
           <li key={p._id} onClick={() => setProject(p)}>
             <strong>{p.name}</strong>
             <span>{p.description}</span>
+            {p.myRole === "OWNER" && (
+              <button
+                className="link danger"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  deleteProject(p);
+                }}
+              >
+                Delete
+              </button>
+            )}
           </li>
         ))}
       </ul>

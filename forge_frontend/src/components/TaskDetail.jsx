@@ -3,7 +3,7 @@ import { api } from "../api";
 
 const PRIORITIES = ["LOW", "MEDIUM", "HIGH", "URGENT"];
 
-export default function TaskDetail({ token, task, canWrite, onClose }) {
+export default function TaskDetail({token, task, canWrite, onClose, children,}) {
   const [members, setMembers] = useState([]);
   const [form, setForm] = useState(toForm(task));
   const [error, setError] = useState("");
@@ -119,6 +119,7 @@ export default function TaskDetail({ token, task, canWrite, onClose }) {
         {saved && <p className="muted">Saved</p>}
         {error && <p className="error">{error}</p>}
       </form>
+      {children}
     </aside>
   );
 }

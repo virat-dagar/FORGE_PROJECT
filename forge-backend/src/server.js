@@ -23,6 +23,7 @@ app.get("/api/health", (req, res) => {
 app.use("/api/auth", require("./routes/authRoutes"));
 app.use("/api/projects", require("./routes/projectRoutes"));
 app.use("/api", require("./routes/taskRoutes"));
+app.use("/api", require("./routes/commentRoutes"));
 
 const server = http.createServer(app);
 initSocket(server);

@@ -4,8 +4,16 @@ const Membership = require("../models/Membership");
 const { emitToProject } = require("../socket");
 const { assertProjectAccess, sendAccessError } = require("../utils/access");
 const { recordActivity } = require("../utils/activity");
+const Comment = require("../models/Comment");
 
 const PRIORITIES = ["LOW", "MEDIUM", "HIGH", "URGENT"];
+
+// True if another task in the project already uses this title (case-insensitive)
+async function titleTaken(projectId, title, excludeId = null) {
+  const query = { project: projectId, title: title.trim() };
+  if (excludeId) query._id = { $ne: excludeId };
+  return Task.exists(query).collation({ locale: "en", strength: 2 });
+}
 
 // Returns an error message, or null if the value is acceptable
 async function validateFields(projectId, fields) {
@@ -49,6 +57,14 @@ exports.createTask = async (req, res) => {
   const check = await assertProjectAccess(projectId, req.user._id, "MEMBER");
   if (check.status) return sendAccessError(res, check);
 
+  if (await titleTaken(projectId, title)) {
+    return res
+      .status(409)
+      .json({
+        message: "A task with this title already exists in the project",
+      });
+  }
+
   const error = await validateFields(projectId, {
     priority,
     assignee,
@@ -68,7 +84,6 @@ exports.createTask = async (req, res) => {
   });
 
   emitToProject(projectId, "TASK_CREATED", { task });
-  res.status(201).json({ task });
   await recordActivity({
     projectId,
     actor: req.user._id,
@@ -78,6 +93,8 @@ exports.createTask = async (req, res) => {
     entityId: task._id,
     summary: `${req.user.name} created "${task.title}"`,
   });
+
+  res.status(201).json({ task });
 };
 
 exports.listTasks = async (req, res) => {
@@ -118,6 +135,13 @@ exports.updateTask = async (req, res) => {
   if (title !== undefined) {
     if (!title.trim())
       return res.status(400).json({ message: "title cannot be empty" });
+    if (await titleTaken(task.project, title, task._id)) {
+      return res
+        .status(409)
+        .json({
+          message: "A task with this title already exists in the project",
+        });
+    }
     task.title = title;
   }
   if (description !== undefined) task.description = description;
@@ -133,7 +157,7 @@ exports.updateTask = async (req, res) => {
   }
 
   emitToProject(task.project, "TASK_UPDATED", { task });
-  res.json({ task });
+
   const what =
     status !== undefined
       ? `moved "${task.title}" to ${task.status.replace("_", " ")}`
@@ -146,5 +170,39 @@ exports.updateTask = async (req, res) => {
     entityType: "TASK",
     entityId: task._id,
     summary: `${req.user.name} ${what}`,
+  });
+
+  res.json({ task });
+};
+
+exports.deleteTask = async (req, res) => {
+  const { taskId } = req.params;
+  if (!mongoose.isValidObjectId(taskId)) {
+    return res.status(404).json({ message: "Task not found" });
+  }
+
+  const task = await Task.findById(taskId);
+  if (!task) return res.status(404).json({ message: "Task not found" });
+
+  // Deleting a task needs ADMIN or above, not just MEMBER
+  const check = await assertProjectAccess(task.project, req.user._id, "ADMIN");
+  if (check.status) return sendAccessError(res, check);
+
+  const projectId = task.project;
+  const title = task.title;
+  await Comment.deleteMany({ task: task._id });
+  await task.deleteOne();
+
+  emitToProject(projectId, "TASK_DELETED", { taskId: task._id });
+  res.json({ message: "Task deleted" });
+
+  await recordActivity({
+    projectId,
+    actor: req.user._id,
+    actorName: req.user.name,
+    action: "TASK_DELETED",
+    entityType: "TASK",
+    entityId: task._id,
+    summary: `${req.user.name} deleted "${title}"`,
   });
 };
