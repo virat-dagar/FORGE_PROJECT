@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "./api";
 import { connectSocket } from "./socket";
+import MembersPanel from "./components/MembersPanel";
 
 const COLUMNS = ["TODO", "IN_PROGRESS", "DONE"];
 
@@ -188,49 +189,66 @@ export default function App() {
 
   // Project board
   if (project) {
+    const canWrite = project.myRole !== "VIEWER";
+
     return (
       <div className="page">
         <header>
           <button onClick={() => setProject(null)}>← Projects</button>
           <h2>{project.name}</h2>
+          <span className={`badge badge-${project.myRole?.toLowerCase()}`}>
+            {project.myRole}
+          </span>
           <span>{user?.name}</span>
           <button onClick={logout}>Log out</button>
         </header>
 
-        <form onSubmit={createTask} className="inline">
-          <input
-            placeholder="New task title"
-            value={newTask}
-            onChange={(e) => setNewTask(e.target.value)}
-          />
-          <button type="submit">Add task</button>
-        </form>
+        {canWrite && (
+          <form onSubmit={createTask} className="inline">
+            <input
+              placeholder="New task title"
+              value={newTask}
+              onChange={(e) => setNewTask(e.target.value)}
+            />
+            <button type="submit">Add task</button>
+          </form>
+        )}
 
         {error && <p className="error">{error}</p>}
 
-        <div className="board">
-          {COLUMNS.map((col) => (
-            <div key={col} className="column">
-              <h3>{col.replace("_", " ")}</h3>
-              {tasks
-                .filter((t) => t.status === col)
-                .map((t) => (
-                  <div key={t._id} className="task">
-                    <div>{t.title}</div>
-                    <select
-                      value={t.status}
-                      onChange={(e) => setStatus(t._id, e.target.value)}
-                    >
-                      {COLUMNS.map((s) => (
-                        <option key={s} value={s}>
-                          {s.replace("_", " ")}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                ))}
-            </div>
-          ))}
+        <div className="project-layout">
+          <div className="board">
+            {COLUMNS.map((col) => (
+              <div key={col} className="column">
+                <h3>{col.replace("_", " ")}</h3>
+                {tasks
+                  .filter((t) => t.status === col)
+                  .map((t) => (
+                    <div key={t._id} className="task">
+                      <div>{t.title}</div>
+                      <select
+                        value={t.status}
+                        disabled={!canWrite}
+                        onChange={(e) => setStatus(t._id, e.target.value)}
+                      >
+                        {COLUMNS.map((s) => (
+                          <option key={s} value={s}>
+                            {s.replace("_", " ")}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  ))}
+              </div>
+            ))}
+          </div>
+
+          <MembersPanel
+            token={token}
+            projectId={project._id}
+            myRole={project.myRole}
+            myId={user?._id}
+          />
         </div>
       </div>
     );
