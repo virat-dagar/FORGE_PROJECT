@@ -1,6 +1,7 @@
 const { Server } = require("socket.io");
 const { verifyToken } = require("../utils/jwt");
-const Project = require("../models/Project");
+const { assertProjectAccess } = require("../utils/access");
+
 
 let io = null;
 
@@ -33,16 +34,15 @@ function initSocket(httpServer) {
   io.on("connection", (socket) => {
     // Client asks to watch a project. Only the owner gets in.
     socket.on("project:join", async (projectId, ack) => {
-      try {
-        const project = await Project.findById(projectId);
-        if (!project || !project.owner.equals(socket.userId)) {
-          return ack?.({ ok: false, message: "Access denied" });
-        }
-        socket.join(`project:${projectId}`);
-        ack?.({ ok: true });
-      } catch {
-        ack?.({ ok: false, message: "Invalid project" });
-      }
+      const check = await assertProjectAccess(
+        projectId,
+        socket.userId,
+        "VIEWER",
+      );
+      if (check.status) return ack?.({ ok: false, message: "Access denied" });
+
+      socket.join(`project:${projectId}`);
+      ack?.({ ok: true, role: check.membership.role });
     });
 
     socket.on("project:leave", (projectId) => {

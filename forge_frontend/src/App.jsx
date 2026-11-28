@@ -1,0 +1,269 @@
+import { useEffect, useState } from "react";
+import { api } from "./api";
+import { connectSocket } from "./socket";
+
+const COLUMNS = ["TODO", "IN_PROGRESS", "DONE"];
+
+export default function App() {
+  const [token, setToken] = useState(localStorage.getItem("forge_token"));
+  const [user, setUser] = useState(null);
+  const [projects, setProjects] = useState([]);
+  const [project, setProject] = useState(null);
+  const [tasks, setTasks] = useState([]);
+  const [error, setError] = useState("");
+  const [authForm, setAuthForm] = useState({
+    name: "",
+    email: "",
+    password: "",
+  });
+  const [mode, setMode] = useState("login");
+  const [newProject, setNewProject] = useState("");
+  const [newTask, setNewTask] = useState("");
+
+  // Load user and projects once we have a token
+  useEffect(() => {
+    if (!token) return;
+    api("/auth/me", { token })
+      .then((d) => setUser(d.user))
+      .catch(() => logout());
+    api("/projects", { token })
+      .then((d) => setProjects(d.projects))
+      .catch((e) => setError(e.message));
+  }, [token]);
+
+  // Load tasks and join the live room whenever the open project changes
+  useEffect(() => {
+    if (!token || !project) return;
+
+    api(`/projects/${project._id}/tasks`, { token })
+      .then((d) => setTasks(d.tasks))
+      .catch((e) => setError(e.message));
+
+    const socket = connectSocket(token);
+
+    socket.on("connect_error", (err) =>
+      setError("Live connection: " + err.message),
+    );
+
+    socket.on("connect", () => {
+      socket.emit("project:join", project._id, (ack) => {
+        if (!ack.ok) setError(ack.message);
+      });
+    });
+
+    socket.on("TASK_CREATED", ({ task }) => {
+      setTasks((prev) =>
+        prev.some((t) => t._id === task._id) ? prev : [...prev, task],
+      );
+    });
+
+    socket.on("TASK_UPDATED", ({ task }) => {
+      setTasks((prev) => prev.map((t) => (t._id === task._id ? task : t)));
+    });
+
+    return () => {
+      socket.emit("project:leave", project._id);
+      socket.disconnect();
+    };
+  }, [token, project]);
+
+  function logout() {
+    localStorage.removeItem("forge_token");
+    setToken(null);
+    setUser(null);
+    setProject(null);
+    setProjects([]);
+    setTasks([]);
+  }
+
+  async function handleAuth(e) {
+    e.preventDefault();
+    setError("");
+    try {
+      const path = mode === "login" ? "/auth/login" : "/auth/register";
+      const body =
+        mode === "login"
+          ? { email: authForm.email, password: authForm.password }
+          : authForm;
+      const data = await api(path, { method: "POST", body });
+      localStorage.setItem("forge_token", data.token);
+      setToken(data.token);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function createProject(e) {
+    e.preventDefault();
+    if (!newProject.trim()) return;
+    try {
+      const data = await api("/projects", {
+        method: "POST",
+        token,
+        body: { name: newProject },
+      });
+      setProjects((prev) => [data.project, ...prev]);
+      setNewProject("");
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function createTask(e) {
+    e.preventDefault();
+    if (!newTask.trim()) return;
+    try {
+      await api(`/projects/${project._id}/tasks`, {
+        method: "POST",
+        token,
+        body: { title: newTask },
+      });
+      // No local update here. The TASK_CREATED event adds it to the board.
+      setNewTask("");
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function setStatus(taskId, status) {
+    try {
+      // No local update here. The TASK_UPDATED event refreshes the board.
+      await api(`/tasks/${taskId}`, {
+        method: "PATCH",
+        token,
+        body: { status },
+      });
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  // Login / register screen
+  if (!token) {
+    return (
+      <div className="page narrow">
+        <h1>FORGE</h1>
+        <form onSubmit={handleAuth} className="card">
+          {mode === "register" && (
+            <input
+              placeholder="Name"
+              value={authForm.name}
+              onChange={(e) =>
+                setAuthForm({ ...authForm, name: e.target.value })
+              }
+            />
+          )}
+          <input
+            placeholder="Email"
+            value={authForm.email}
+            onChange={(e) =>
+              setAuthForm({ ...authForm, email: e.target.value })
+            }
+          />
+          <input
+            type="password"
+            placeholder="Password"
+            value={authForm.password}
+            onChange={(e) =>
+              setAuthForm({ ...authForm, password: e.target.value })
+            }
+          />
+          <button type="submit">
+            {mode === "login" ? "Log in" : "Register"}
+          </button>
+          <button
+            type="button"
+            className="link"
+            onClick={() => setMode(mode === "login" ? "register" : "login")}
+          >
+            {mode === "login"
+              ? "Need an account? Register"
+              : "Have an account? Log in"}
+          </button>
+          {error && <p className="error">{error}</p>}
+        </form>
+      </div>
+    );
+  }
+
+  // Project board
+  if (project) {
+    return (
+      <div className="page">
+        <header>
+          <button onClick={() => setProject(null)}>← Projects</button>
+          <h2>{project.name}</h2>
+          <span>{user?.name}</span>
+          <button onClick={logout}>Log out</button>
+        </header>
+
+        <form onSubmit={createTask} className="inline">
+          <input
+            placeholder="New task title"
+            value={newTask}
+            onChange={(e) => setNewTask(e.target.value)}
+          />
+          <button type="submit">Add task</button>
+        </form>
+
+        {error && <p className="error">{error}</p>}
+
+        <div className="board">
+          {COLUMNS.map((col) => (
+            <div key={col} className="column">
+              <h3>{col.replace("_", " ")}</h3>
+              {tasks
+                .filter((t) => t.status === col)
+                .map((t) => (
+                  <div key={t._id} className="task">
+                    <div>{t.title}</div>
+                    <select
+                      value={t.status}
+                      onChange={(e) => setStatus(t._id, e.target.value)}
+                    >
+                      {COLUMNS.map((s) => (
+                        <option key={s} value={s}>
+                          {s.replace("_", " ")}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ))}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  // Projects list
+  return (
+    <div className="page">
+      <header>
+        <h2>FORGE</h2>
+        <span>{user?.name}</span>
+        <button onClick={logout}>Log out</button>
+      </header>
+
+      <form onSubmit={createProject} className="inline">
+        <input
+          placeholder="New project name"
+          value={newProject}
+          onChange={(e) => setNewProject(e.target.value)}
+        />
+        <button type="submit">Create</button>
+      </form>
+
+      {error && <p className="error">{error}</p>}
+
+      <ul className="projects">
+        {projects.map((p) => (
+          <li key={p._id} onClick={() => setProject(p)}>
+            <strong>{p.name}</strong>
+            <span>{p.description}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

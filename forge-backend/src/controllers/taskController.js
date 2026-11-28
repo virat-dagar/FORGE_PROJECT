@@ -1,16 +1,7 @@
 const mongoose = require("mongoose");
-const Project = require("../models/Project");
 const Task = require("../models/Task");
 const { emitToProject } = require("../socket");
-
-// Same ownership rule as projects, shared for every task route
-async function assertProjectOwner(projectId, userId) {
-  if (!mongoose.isValidObjectId(projectId)) return { status: 404 };
-  const project = await Project.findById(projectId);
-  if (!project) return { status: 404 };
-  if (!project.owner.equals(userId)) return { status: 403 };
-  return { project };
-}
+const { assertProjectAccess, sendAccessError } = require("../utils/access");
 
 exports.createTask = async (req, res) => {
   const { projectId } = req.params;
@@ -20,14 +11,8 @@ exports.createTask = async (req, res) => {
     return res.status(400).json({ message: "title is required" });
   }
 
-  const check = await assertProjectOwner(projectId, req.user._id);
-  if (check.status) {
-    const msg =
-      check.status === 404
-        ? "Project not found"
-        : "You do not have access to this project";
-    return res.status(check.status).json({ message: msg });
-  }
+  const check = await assertProjectAccess(projectId, req.user._id, "MEMBER");
+  if (check.status) return sendAccessError(res, check);
 
   const task = await Task.create({
     title,
@@ -41,18 +26,16 @@ exports.createTask = async (req, res) => {
 };
 
 exports.listTasks = async (req, res) => {
-  const { projectId } = req.params;
+  const check = await assertProjectAccess(
+    req.params.projectId,
+    req.user._id,
+    "VIEWER",
+  );
+  if (check.status) return sendAccessError(res, check);
 
-  const check = await assertProjectOwner(projectId, req.user._id);
-  if (check.status) {
-    const msg =
-      check.status === 404
-        ? "Project not found"
-        : "You do not have access to this project";
-    return res.status(check.status).json({ message: msg });
-  }
-
-  const tasks = await Task.find({ project: projectId }).sort({ createdAt: 1 });
+  const tasks = await Task.find({ project: req.params.projectId }).sort({
+    createdAt: 1,
+  });
   res.json({ tasks });
 };
 
@@ -65,19 +48,10 @@ exports.updateTask = async (req, res) => {
   }
 
   const task = await Task.findById(taskId);
-  if (!task) {
-    return res.status(404).json({ message: "Task not found" });
-  }
+  if (!task) return res.status(404).json({ message: "Task not found" });
 
-  // Ownership is checked through the parent project, not the task
-  const check = await assertProjectOwner(task.project, req.user._id);
-  if (check.status) {
-    const msg =
-      check.status === 404
-        ? "Project not found"
-        : "You do not have access to this project";
-    return res.status(check.status).json({ message: msg });
-  }
+  const check = await assertProjectAccess(task.project, req.user._id, "MEMBER");
+  if (check.status) return sendAccessError(res, check);
 
   if (status !== undefined) task.status = status;
   if (title !== undefined) task.title = title;

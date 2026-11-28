@@ -1,33 +1,10 @@
-const mongoose = require("mongoose");
 const Project = require("../models/Project");
-
-// Loads a project and enforces ownership.
-// Returns the project, or null after sending the response (404 or 403).
-async function loadOwnedProject(req, res) {
-  const { id } = req.params;
-
-  if (!mongoose.isValidObjectId(id)) {
-    res.status(404).json({ message: "Project not found" });
-    return null;
-  }
-
-  const project = await Project.findById(id);
-  if (!project) {
-    res.status(404).json({ message: "Project not found" });
-    return null;
-  }
-
-  if (!project.owner.equals(req.user._id)) {
-    res.status(403).json({ message: "You do not have access to this project" });
-    return null;
-  }
-
-  return project;
-}
+const Membership = require("../models/Membership");
+const Task = require("../models/Task");
+const { assertProjectAccess, sendAccessError } = require("../utils/access");
 
 exports.createProject = async (req, res) => {
   const { name, description } = req.body;
-
   if (!name || !name.trim()) {
     return res.status(400).json({ message: "name is required" });
   }
@@ -37,27 +14,52 @@ exports.createProject = async (req, res) => {
     description,
     owner: req.user._id,
   });
+  await Membership.create({
+    project: project._id,
+    user: req.user._id,
+    role: "OWNER",
+  });
 
   res.status(201).json({ project });
 };
 
 exports.listProjects = async (req, res) => {
-  const projects = await Project.find({ owner: req.user._id }).sort({
+  const memberships = await Membership.find({ user: req.user._id });
+  const ids = memberships.map((m) => m.project);
+  const projects = await Project.find({ _id: { $in: ids } }).sort({
     createdAt: -1,
   });
-  res.json({ projects });
+
+  // Include the caller's role so the UI can show it
+  const roleByProject = Object.fromEntries(
+    memberships.map((m) => [m.project.toString(), m.role]),
+  );
+  const result = projects.map((p) => ({
+    ...p.toObject(),
+    myRole: roleByProject[p._id.toString()],
+  }));
+
+  res.json({ projects: result });
 };
 
 exports.getProject = async (req, res) => {
-  const project = await loadOwnedProject(req, res);
-  if (!project) return;
-  res.json({ project });
+  const check = await assertProjectAccess(
+    req.params.id,
+    req.user._id,
+    "VIEWER",
+  );
+  if (check.status) return sendAccessError(res, check);
+
+  res.json({ project: check.project, myRole: check.membership.role });
 };
 
 exports.deleteProject = async (req, res) => {
-  const project = await loadOwnedProject(req, res);
-  if (!project) return;
+  const check = await assertProjectAccess(req.params.id, req.user._id, "OWNER");
+  if (check.status) return sendAccessError(res, check);
 
-  await project.deleteOne();
+  await Task.deleteMany({ project: check.project._id });
+  await Membership.deleteMany({ project: check.project._id });
+  await check.project.deleteOne();
+
   res.json({ message: "Project deleted" });
 };
