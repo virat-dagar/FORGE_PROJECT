@@ -6,6 +6,8 @@ const {
   deleteTask,
   listDependents,
   moveTask,
+  listVersions,
+  restoreVersion,
 } = require("../controllers/taskController");
 const requireAuth = require("../middleware/requireAuth");
 
@@ -23,5 +25,7 @@ router.post("/tasks/:taskId/move", requireAuth, moveTask);
 router.delete("/tasks/:taskId", requireAuth, deleteTask);
 
 router.get("/tasks/:taskId/dependents", requireAuth, listDependents);
+router.get("/tasks/:taskId/versions", requireAuth, listVersions);
+router.post("/tasks/:taskId/versions/:versionId/restore", requireAuth, restoreVersion);
 
 module.exports = router;

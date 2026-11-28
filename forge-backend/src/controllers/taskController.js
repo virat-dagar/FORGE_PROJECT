@@ -7,6 +7,7 @@ const { recordActivity } = require("../utils/activity");
 const Comment = require("../models/Comment");
 const { validateDependencies, getBlockers } = require("../utils/dependencies");
 const { notify } = require("../utils/notify");
+const TaskVersion = require("../models/TaskVersion");
 
 const PRIORITIES = ["LOW", "MEDIUM", "HIGH", "URGENT"];
 
@@ -39,6 +40,17 @@ async function validateFields(projectId, fields) {
   }
 
   return null;
+}
+
+// Saves the text a description had before it was overwritten.
+async function saveVersion(task, previousText, user) {
+  await TaskVersion.create({
+    task: task._id,
+    project: task.project,
+    description: previousText,
+    editor: user._id,
+    editorName: user.name,
+  });
 }
 
 exports.createTask = async (req, res) => {
@@ -191,6 +203,9 @@ exports.updateTask = async (req, res) => {
     }
     task.title = title;
   }
+  const previousDescription = task.description;
+  const descriptionChanged =
+    description !== undefined && description !== previousDescription;
   if (description !== undefined) task.description = description;
   if (status !== undefined) task.status = status;
   if (priority !== undefined) task.priority = priority;
@@ -201,6 +216,10 @@ exports.updateTask = async (req, res) => {
     await task.save();
   } catch (err) {
     return res.status(400).json({ message: err.message });
+  }
+
+  if (descriptionChanged) {
+    await saveVersion(task, previousDescription, req.user);
   }
 
   emitToProject(task.project, "TASK_UPDATED", { task });
@@ -400,4 +419,58 @@ exports.moveTask = async (req, res) => {
   emitToProject(task.project, "TASK_UPDATED", { task: swapWith });
 
   res.json({ task });
+};
+
+// GET /api/tasks/:taskId/versions, newest first
+exports.listVersions = async (req, res) => {
+  const { taskId } = req.params;
+  if (!mongoose.isValidObjectId(taskId)) {
+    return res.status(404).json({ message: "Task not found" });
+  }
+  const task = await Task.findById(taskId);
+  if (!task) return res.status(404).json({ message: "Task not found" });
+
+  const check = await assertProjectAccess(task.project, req.user._id, "VIEWER");
+  if (check.status) return sendAccessError(res, check);
+
+  const versions = await TaskVersion.find({ task: task._id }).sort({
+    createdAt: -1,
+  });
+  res.json({ versions });
+};
+
+// POST /api/tasks/:taskId/versions/:versionId/restore
+exports.restoreVersion = async (req, res) => {
+  const { taskId, versionId } = req.params;
+  if (!mongoose.isValidObjectId(taskId) || !mongoose.isValidObjectId(versionId)) {
+    return res.status(404).json({ message: "Version not found" });
+  }
+
+  const task = await Task.findById(taskId);
+  if (!task) return res.status(404).json({ message: "Task not found" });
+
+  const check = await assertProjectAccess(task.project, req.user._id, "MEMBER");
+  if (check.status) return sendAccessError(res, check);
+
+  const version = await TaskVersion.findOne({ _id: versionId, task: task._id });
+  if (!version) return res.status(404).json({ message: "Version not found" });
+
+  // The current text is saved first, so a restore can itself be undone.
+  const current = task.description;
+  task.description = version.description;
+  await task.save();
+  await saveVersion(task, current, req.user);
+
+  emitToProject(task.project, "TASK_UPDATED", { task });
+  res.json({ task });
+
+  await recordActivity({
+    projectId: task.project,
+    actor: req.user._id,
+    actorName: req.user.name,
+    action: "TASK_UPDATED",
+    entityType: "TASK",
+    entityId: task._id,
+    summary: `${req.user.name} restored an earlier description of "${task.title}"`,
+  });
 };

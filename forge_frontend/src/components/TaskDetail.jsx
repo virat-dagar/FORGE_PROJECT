@@ -10,6 +10,7 @@ export default function TaskDetail({ token, task, allTasks = [], canWrite, canAd
   const [saved, setSaved] = useState(false);
   const [depIds, setDepIds] = useState(task.dependsOn || []);
   const [depError, setDepError] = useState("");
+  const [versions, setVersions] = useState([]);
 
   // Reset the form only when a different task is opened.
   // Live updates to the same task don't overwrite what the user is typing.
@@ -26,6 +27,16 @@ export default function TaskDetail({ token, task, allTasks = [], canWrite, canAd
       .then((d) => setMembers(d.members))
       .catch((e) => setError(e.message));
   }, [task.project]);
+
+  useEffect(() => {
+    api(`/tasks/${task._id}/versions`, { token })
+      .then((d) => setVersions(d.versions))
+      .catch(() => {});
+  }, [task._id, task.description]);
+
+  useEffect(() => {
+    setForm((current) => ({ ...current, description: task.description || "" }));
+  }, [task.description]);
 
   function toForm(t) {
     return {
@@ -73,6 +84,18 @@ export default function TaskDetail({ token, task, allTasks = [], canWrite, canAd
       });
     } catch (err) {
       setDepError(err.message);
+    }
+  }
+
+  async function restore(versionId) {
+    setError("");
+    try {
+      await api(`/tasks/${task._id}/versions/${versionId}/restore`, {
+        method: "POST",
+        token,
+      });
+    } catch (err) {
+      setError(err.message);
     }
   }
 
@@ -162,6 +185,25 @@ export default function TaskDetail({ token, task, allTasks = [], canWrite, canAd
         {saved && <p className="muted">Saved</p>}
         {error && <p className="error">{error}</p>}
       </form>
+      <div className="history">
+        <h4>History</h4>
+        {versions.length === 0 && <p className="muted">No earlier versions.</p>}
+        {versions.map((version) => (
+          <div key={version._id} className="version">
+            <div className="muted">
+              {version.editorName} · {new Date(version.createdAt).toLocaleString()}
+            </div>
+            <div className="version-text">
+              {version.description || <em>(empty)</em>}
+            </div>
+            {canWrite && (
+              <button className="link" onClick={() => restore(version._id)}>
+                Restore
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
       {children}
     </aside>
   );
