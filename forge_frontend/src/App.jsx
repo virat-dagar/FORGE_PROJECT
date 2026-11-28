@@ -231,6 +231,13 @@ export default function App() {
     }
   }
 
+  // Titles of this task's dependencies that are not DONE
+  function blockersOf(task) {
+    return task.dependsOn
+      .map((id) => tasks.find((t) => t._id === id))
+      .filter((d) => d && d.status !== "DONE");
+  }
+
   // Login / register screen
   if (!token) {
     return (
@@ -377,6 +384,16 @@ export default function App() {
                             </span>
                           )}
                         </div>
+
+                        {blockersOf(t).length > 0 && (
+                          <div className="blocked-by">
+                            Blocked by:{" "}
+                            {blockersOf(t)
+                              .map((d) => d.title)
+                              .join(", ")}
+                          </div>
+                        )}
+
                         <select
                           value={t.status}
                           disabled={!canWrite}
@@ -423,7 +440,9 @@ export default function App() {
                 key={selectedTask._id}
                 token={token}
                 task={selectedTask}
+                allTasks={tasks}
                 canWrite={canWrite}
+                canAdmin={canDeleteTasks}
                 onClose={() => setSelectedTaskId(null)}
               >
                 <CommentsPanel

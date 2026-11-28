@@ -3,11 +3,13 @@ import { api } from "../api";
 
 const PRIORITIES = ["LOW", "MEDIUM", "HIGH", "URGENT"];
 
-export default function TaskDetail({token, task, canWrite, onClose, children,}) {
+export default function TaskDetail({ token, task, allTasks = [], canWrite, canAdmin, onClose, children }) {
   const [members, setMembers] = useState([]);
   const [form, setForm] = useState(toForm(task));
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
+  const [depIds, setDepIds] = useState(task.dependsOn || []);
+  const [depError, setDepError] = useState("");
 
   // Reset the form only when a different task is opened.
   // Live updates to the same task don't overwrite what the user is typing.
@@ -15,6 +17,8 @@ export default function TaskDetail({token, task, canWrite, onClose, children,}) 
     setForm(toForm(task));
     setSaved(false);
     setError("");
+    setDepIds(task.dependsOn || []);
+    setDepError("");
   }, [task._id]);
 
   useEffect(() => {
@@ -52,6 +56,23 @@ export default function TaskDetail({token, task, canWrite, onClose, children,}) 
       setSaved(true);
     } catch (err) {
       setError(err.message);
+    }
+  }
+
+  function toggleDep(id) {
+    setDepIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  }
+
+  async function saveDeps() {
+    setDepError("");
+    try {
+      await api(`/tasks/${task._id}`, {
+        method: "PATCH",
+        token,
+        body: { dependsOn: depIds },
+      });
+    } catch (err) {
+      setDepError(err.message);
     }
   }
 
@@ -114,6 +135,28 @@ export default function TaskDetail({token, task, canWrite, onClose, children,}) 
           onChange={set("dueDate")}
           disabled={!canWrite}
         />
+
+        <label>Depends on</label>
+        <div className="dep-list">
+          {allTasks
+            .filter((t) => t._id !== task._id)
+            .map((t) => (
+              <label key={t._id} className="dep-item">
+                <input
+                  type="checkbox"
+                  checked={depIds.includes(t._id)}
+                  disabled={!canAdmin}
+                  onChange={() => toggleDep(t._id)}
+                />
+                {t.title}
+              </label>
+            ))}
+          {allTasks.length <= 1 && <span className="muted">No other tasks yet.</span>}
+        </div>
+        {canAdmin && (allTasks.length > 1) && (
+          <button type="button" onClick={saveDeps}>Save dependencies</button>
+        )}
+        {depError && <p className="error">{depError}</p>}
 
         {canWrite && <button type="submit">Save</button>}
         {saved && <p className="muted">Saved</p>}
