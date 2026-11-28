@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "./api";
 import { connectSocket } from "./socket";
 import MembersPanel from "./components/MembersPanel";
+import TaskDetail from "./components/TaskDetail";
 
 const COLUMNS = ["TODO", "IN_PROGRESS", "DONE"];
 
@@ -12,6 +13,7 @@ export default function App() {
   const [project, setProject] = useState(null);
   const [tasks, setTasks] = useState([]);
   const [error, setError] = useState("");
+  const [selectedTaskId, setSelectedTaskId] = useState(null);
   const [authForm, setAuthForm] = useState({
     name: "",
     email: "",
@@ -190,11 +192,19 @@ export default function App() {
   // Project board
   if (project) {
     const canWrite = project.myRole !== "VIEWER";
+    const selectedTask = tasks.find((t) => t._id === selectedTaskId);
 
     return (
       <div className="page">
         <header>
-          <button onClick={() => setProject(null)}>← Projects</button>
+          <button
+            onClick={() => {
+              setProject(null);
+              setSelectedTaskId(null);
+            }}
+          >
+            ← Projects
+          </button>
           <h2>{project.name}</h2>
           <span className={`badge badge-${project.myRole?.toLowerCase()}`}>
             {project.myRole}
@@ -224,11 +234,28 @@ export default function App() {
                 {tasks
                   .filter((t) => t.status === col)
                   .map((t) => (
-                    <div key={t._id} className="task">
+                    <div
+                      key={t._id}
+                      className={`task ${t._id === selectedTaskId ? "task-selected" : ""}`}
+                      onClick={() => setSelectedTaskId(t._id)}
+                    >
                       <div>{t.title}</div>
+                      <div className="task-meta">
+                        <span
+                          className={`prio prio-${t.priority?.toLowerCase()}`}
+                        >
+                          {t.priority}
+                        </span>
+                        {t.dueDate && (
+                          <span className="muted">
+                            Due {new Date(t.dueDate).toLocaleDateString()}
+                          </span>
+                        )}
+                      </div>
                       <select
                         value={t.status}
                         disabled={!canWrite}
+                        onClick={(e) => e.stopPropagation()}
                         onChange={(e) => setStatus(t._id, e.target.value)}
                       >
                         {COLUMNS.map((s) => (
@@ -250,6 +277,16 @@ export default function App() {
             myId={user?._id}
           />
         </div>
+
+        {selectedTask && (
+          <TaskDetail
+            key={selectedTask._id}
+            token={token}
+            task={selectedTask}
+            canWrite={canWrite}
+            onClose={() => setSelectedTaskId(null)}
+          />
+        )}
       </div>
     );
   }

@@ -31,3 +31,17 @@ button { cursor: pointer; }
 .badge-member { background: #1f3b2d; color: #7fe0a3; }
 .badge-viewer { background: #2a2a2a; color: #9aa4b2; }
 .board { min-width: 0; }
+.task { cursor: pointer; }
+.task-selected { outline: 1px solid #8ab4ff; }
+.task-meta { display: flex; gap: 8px; align-items: center; font-size: 12px; }
+.prio { font-size: 11px; padding: 2px 6px; border-radius: 4px; background: #262b36; }
+.prio-low { color: #9aa4b2; }
+.prio-medium { color: #8ab4ff; }
+.prio-high { color: #ffd27a; }
+.prio-urgent { color: #ff7b7b; background: #3b1c1c; }
+.drawer { position: fixed; top: 0; right: 0; width: 360px; height: 100vh; background: #13161c; border-left: 1px solid #222630; padding: 16px; box-sizing: border-box; overflow-y: auto; z-index: 10; }
+.drawer-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.drawer-header h3 { margin: 0; }
+.drawer-body { display: flex; flex-direction: column; gap: 6px; }
+.drawer-body label { font-size: 12px; color: #9aa4b2; margin-top: 8px; }
+.drawer-body textarea { background: #1a1d24; color: #e6e6e6; border: 1px solid #333; border-radius: 6px; padding: 8px; font-family: inherit; }

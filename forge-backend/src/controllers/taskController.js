@@ -1,11 +1,45 @@
 const mongoose = require("mongoose");
 const Task = require("../models/Task");
+const Membership = require("../models/Membership");
 const { emitToProject } = require("../socket");
 const { assertProjectAccess, sendAccessError } = require("../utils/access");
 
+const PRIORITIES = ["LOW", "MEDIUM", "HIGH", "URGENT"];
+
+// Returns an error message, or null if the value is acceptable
+async function validateFields(projectId, fields) {
+  if (fields.priority !== undefined && !PRIORITIES.includes(fields.priority)) {
+    return "priority must be LOW, MEDIUM, HIGH or URGENT";
+  }
+
+  if (fields.assignee) {
+    if (!mongoose.isValidObjectId(fields.assignee))
+      return "assignee is not a valid user";
+    const member = await Membership.findOne({
+      project: projectId,
+      user: fields.assignee,
+    });
+    if (!member) return "Assignee must be a member of this project";
+  }
+
+  if (fields.dueDate) {
+    const d = new Date(fields.dueDate);
+    if (isNaN(d.getTime())) return "dueDate is not a valid date";
+  }
+
+  return null;
+}
+
 exports.createTask = async (req, res) => {
   const { projectId } = req.params;
-  const { title, dependsOn = [] } = req.body;
+  const {
+    title,
+    description = "",
+    priority,
+    assignee = null,
+    dueDate = null,
+    dependsOn = [],
+  } = req.body;
 
   if (!title || !title.trim()) {
     return res.status(400).json({ message: "title is required" });
@@ -14,8 +48,19 @@ exports.createTask = async (req, res) => {
   const check = await assertProjectAccess(projectId, req.user._id, "MEMBER");
   if (check.status) return sendAccessError(res, check);
 
+  const error = await validateFields(projectId, {
+    priority,
+    assignee,
+    dueDate,
+  });
+  if (error) return res.status(400).json({ message: error });
+
   const task = await Task.create({
     title,
+    description,
+    priority: priority || "MEDIUM",
+    assignee: assignee || null,
+    dueDate: dueDate ? new Date(dueDate) : null,
     project: projectId,
     createdBy: req.user._id,
     dependsOn,
@@ -41,7 +86,7 @@ exports.listTasks = async (req, res) => {
 
 exports.updateTask = async (req, res) => {
   const { taskId } = req.params;
-  const { status, title } = req.body;
+  const { title, description, status, priority, assignee, dueDate } = req.body;
 
   if (!mongoose.isValidObjectId(taskId)) {
     return res.status(404).json({ message: "Task not found" });
@@ -53,8 +98,23 @@ exports.updateTask = async (req, res) => {
   const check = await assertProjectAccess(task.project, req.user._id, "MEMBER");
   if (check.status) return sendAccessError(res, check);
 
+  const error = await validateFields(task.project, {
+    priority,
+    assignee,
+    dueDate,
+  });
+  if (error) return res.status(400).json({ message: error });
+
+  if (title !== undefined) {
+    if (!title.trim())
+      return res.status(400).json({ message: "title cannot be empty" });
+    task.title = title;
+  }
+  if (description !== undefined) task.description = description;
   if (status !== undefined) task.status = status;
-  if (title !== undefined) task.title = title;
+  if (priority !== undefined) task.priority = priority;
+  if (assignee !== undefined) task.assignee = assignee || null;
+  if (dueDate !== undefined) task.dueDate = dueDate ? new Date(dueDate) : null;
 
   try {
     await task.save();

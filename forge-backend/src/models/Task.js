@@ -3,11 +3,23 @@ const mongoose = require("mongoose");
 const taskSchema = new mongoose.Schema(
   {
     title: { type: String, required: true, trim: true },
+    description: { type: String, default: "", trim: true, maxlength: 5000 },
     status: {
       type: String,
       enum: ["TODO", "IN_PROGRESS", "DONE"],
       default: "TODO",
     },
+    priority: {
+      type: String,
+      enum: ["LOW", "MEDIUM", "HIGH", "URGENT"],
+      default: "MEDIUM",
+    },
+    assignee: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+    dueDate: { type: Date, default: null },
     project: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Project",
@@ -19,7 +31,6 @@ const taskSchema = new mongoose.Schema(
       ref: "User",
       required: true,
     },
-    // Stored now, enforced later by the dependency engine
     dependsOn: [{ type: mongoose.Schema.Types.ObjectId, ref: "Task" }],
   },
   { timestamps: true },
