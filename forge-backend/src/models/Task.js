@@ -9,6 +9,7 @@ const taskSchema = new mongoose.Schema(
       enum: ["TODO", "IN_PROGRESS", "DONE"],
       default: "TODO",
     },
+    position: { type: Number, default: 0 },
     priority: {
       type: String,
       enum: ["LOW", "MEDIUM", "HIGH", "URGENT"],

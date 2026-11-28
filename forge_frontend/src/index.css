@@ -515,6 +515,16 @@ button {
   color: #ff7b7b;
 }
 
+.move-row {
+  display: flex;
+  gap: 8px;
+}
+
+.move-row button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
 .bell-wrap {
   position: relative;
 }

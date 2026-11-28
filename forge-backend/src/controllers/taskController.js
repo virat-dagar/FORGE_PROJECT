@@ -77,6 +77,11 @@ exports.createTask = async (req, res) => {
   const depError = await validateDependencies(projectId, null, dependsOn);
   if (depError) return res.status(400).json({ message: depError });
 
+  const last = await Task.findOne({ project: projectId, status: "TODO" })
+    .sort({ position: -1 })
+    .select("position");
+  const nextPosition = last ? last.position + 1 : 0;
+
   const task = await Task.create({
     title,
     description,
@@ -86,6 +91,7 @@ exports.createTask = async (req, res) => {
     project: projectId,
     createdBy: req.user._id,
     dependsOn,
+    position: nextPosition,
   });
 
   emitToProject(projectId, "TASK_CREATED", { task });
@@ -353,4 +359,45 @@ exports.deleteTask = async (req, res) => {
   }
 
   res.json({ message: "Task deleted", deleted: doomedIds.length });
+};
+
+// POST /api/tasks/:taskId/move  body: { direction: "UP" | "DOWN" }
+exports.moveTask = async (req, res) => {
+  const { taskId } = req.params;
+  const { direction } = req.body;
+
+  if (!mongoose.isValidObjectId(taskId)) {
+    return res.status(404).json({ message: "Task not found" });
+  }
+  if (!["UP", "DOWN"].includes(direction)) {
+    return res.status(400).json({ message: "direction must be UP or DOWN" });
+  }
+
+  const task = await Task.findById(taskId);
+  if (!task) return res.status(404).json({ message: "Task not found" });
+
+  const check = await assertProjectAccess(task.project, req.user._id, "MEMBER");
+  if (check.status) return sendAccessError(res, check);
+
+  // Neighbours in the same column, in display order.
+  const column = await Task.find({ project: task.project, status: task.status })
+    .sort({ position: 1, createdAt: 1 });
+  const index = column.findIndex((item) => String(item._id) === String(task._id));
+  const swapWith = direction === "UP" ? column[index - 1] : column[index + 1];
+
+  if (!swapWith) {
+    return res.status(400).json({ message: "Already at the edge of the column" });
+  }
+
+  // Swap positions. Re-number the whole column first so ties can't stall the swap.
+  column.forEach((item, itemIndex) => (item.position = itemIndex));
+  const a = task.position;
+  task.position = swapWith.position;
+  swapWith.position = a;
+  await Promise.all([task.save(), swapWith.save()]);
+
+  emitToProject(task.project, "TASK_UPDATED", { task });
+  emitToProject(task.project, "TASK_UPDATED", { task: swapWith });
+
+  res.json({ task });
 };

@@ -229,6 +229,19 @@ export default function App() {
     }
   }
 
+  async function moveTask(taskId, direction) {
+    setError("");
+    try {
+      await api(`/tasks/${taskId}/move`, {
+        method: "POST",
+        token,
+        body: { direction },
+      });
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
   // Checks for dependents first. With none, confirm and delete. With some, show the choice box.
   async function requestDelete(task) {
     setError("");
@@ -478,7 +491,8 @@ export default function App() {
                   <h3>{col.replace("_", " ")}</h3>
                   {tasks
                     .filter((t) => t.status === col && matchesFilters(t))
-                    .map((t) => (
+                    .sort((a, b) => a.position - b.position)
+                    .map((t, i, arr) => (
                       <div
                         key={t._id}
                         className={`task ${t._id === selectedTaskId ? "task-selected" : ""}`}
@@ -529,6 +543,30 @@ export default function App() {
                           >
                             Delete
                           </button>
+                        )}
+                        {canWrite && (
+                          <div className="move-row">
+                            <button
+                              className="link"
+                              disabled={i === 0}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                moveTask(t._id, "UP");
+                              }}
+                            >
+                              ↑
+                            </button>
+                            <button
+                              className="link"
+                              disabled={i === arr.length - 1}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                moveTask(t._id, "DOWN");
+                              }}
+                            >
+                              ↓
+                            </button>
+                          </div>
                         )}
                       </div>
                     ))}
