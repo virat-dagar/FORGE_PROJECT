@@ -6,6 +6,7 @@ const { assertProjectAccess, sendAccessError } = require("../utils/access");
 const { recordActivity } = require("../utils/activity");
 const Comment = require("../models/Comment");
 const { validateDependencies, getBlockers } = require("../utils/dependencies");
+const { notify } = require("../utils/notify");
 
 const PRIORITIES = ["LOW", "MEDIUM", "HIGH", "URGENT"];
 
@@ -96,6 +97,15 @@ exports.createTask = async (req, res) => {
     entityType: "TASK",
     entityId: task._id,
     summary: `${req.user.name} created "${task.title}"`,
+  });
+
+  await notify({
+    recipients: [assignee],
+    actorId: req.user._id,
+    projectId,
+    taskId: task._id,
+    type: "TASK_ASSIGNED",
+    summary: `${req.user.name} assigned you "${task.title}"`,
   });
 
   res.status(201).json({ task });
@@ -202,6 +212,28 @@ exports.updateTask = async (req, res) => {
     entityId: task._id,
     summary: `${req.user.name} ${what}`,
   });
+
+  if (assignee !== undefined && task.assignee) {
+    await notify({
+      recipients: [task.assignee],
+      actorId: req.user._id,
+      projectId: task.project,
+      taskId: task._id,
+      type: "TASK_ASSIGNED",
+      summary: `${req.user.name} assigned you "${task.title}"`,
+    });
+  }
+
+  if (status !== undefined) {
+    await notify({
+      recipients: [task.assignee, task.createdBy],
+      actorId: req.user._id,
+      projectId: task.project,
+      taskId: task._id,
+      type: "TASK_STATUS_CHANGED",
+      summary: `${req.user.name} moved "${task.title}" to ${task.status.replace("_", " ")}`,
+    });
+  }
 
   res.json({ task });
 };

@@ -6,6 +6,7 @@ import TaskDetail from "./components/TaskDetail";
 import ActivityFeed from "./components/ActivityFeed";
 import CommentsPanel from "./components/CommentsPanel";
 import InviteInbox from "./components/InviteInbox";
+import NotificationBell from "./components/NotificationBell";
 
 const COLUMNS = ["TODO", "IN_PROGRESS", "DONE"];
 
@@ -34,6 +35,7 @@ export default function App() {
   const [filterPriority, setFilterPriority] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
   const [projectMembers, setProjectMembers] = useState([]);
+  const [notifTick, setNotifTick] = useState(0);
 
   // Load user and projects once we have a token
   useEffect(() => {
@@ -46,13 +48,9 @@ export default function App() {
       .catch((e) => setError(e.message));
   }, [token]);
 
-  // Load tasks and join the live room whenever the open project changes
+  // Connect for user notifications and join the live room whenever a project opens.
   useEffect(() => {
-    if (!token || !project) return;
-
-    api(`/projects/${project._id}/tasks`, { token })
-      .then((d) => setTasks(d.tasks))
-      .catch((e) => setError(e.message));
+    if (!token) return;
 
     const socket = connectSocket(token);
 
@@ -61,10 +59,17 @@ export default function App() {
     );
 
     socket.on("connect", () => {
+      if (!project) return;
       socket.emit("project:join", project._id, (ack) => {
         if (!ack.ok) setError(ack.message);
       });
     });
+
+    if (project) {
+      api(`/projects/${project._id}/tasks`, { token })
+        .then((d) => setTasks(d.tasks))
+        .catch((e) => setError(e.message));
+    }
 
     socket.on("TASK_CREATED", ({ task }) => {
       setTasks((prev) =>
@@ -102,9 +107,10 @@ export default function App() {
     });
 
     socket.on("PRESENCE_UPDATED", ({ users }) => setPresent(users));
+    socket.on("NOTIFICATION_CREATED", () => setNotifTick((n) => n + 1));
 
     return () => {
-      socket.emit("project:leave", project._id);
+      if (project) socket.emit("project:leave", project._id);
       socket.disconnect();
       setPresent([]);
     };
@@ -355,6 +361,27 @@ export default function App() {
             ))}
           </div>
           <span>{user?.name}</span>
+          <NotificationBell
+            key={notifTick}
+            token={token}
+            onOpenProject={(projectId) => {
+              const found = projects.find((item) => item._id === projectId);
+              if (found) {
+                setProject(found);
+                setSelectedTaskId(null);
+              } else {
+                api("/projects", { token })
+                  .then((data) => {
+                    setProjects(data.projects);
+                    const projectFromList = data.projects.find(
+                      (item) => item._id === projectId,
+                    );
+                    if (projectFromList) setProject(projectFromList);
+                  })
+                  .catch((err) => setError(err.message));
+              }
+            }}
+          />
           <button onClick={logout}>Log out</button>
         </header>
 
@@ -552,6 +579,27 @@ export default function App() {
       <header>
         <h2>FORGE</h2>
         <span>{user?.name}</span>
+        <NotificationBell
+          key={notifTick}
+          token={token}
+          onOpenProject={(projectId) => {
+            const found = projects.find((item) => item._id === projectId);
+            if (found) {
+              setProject(found);
+              setSelectedTaskId(null);
+            } else {
+              api("/projects", { token })
+                .then((data) => {
+                  setProjects(data.projects);
+                  const projectFromList = data.projects.find(
+                    (item) => item._id === projectId,
+                  );
+                  if (projectFromList) setProject(projectFromList);
+                })
+                .catch((err) => setError(err.message));
+            }
+          }}
+        />
         <button onClick={logout}>Log out</button>
       </header>
 

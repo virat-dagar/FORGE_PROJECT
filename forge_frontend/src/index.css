@@ -514,3 +514,66 @@ button {
   border-color: #5c2a2a;
   color: #ff7b7b;
 }
+
+.bell-wrap {
+  position: relative;
+}
+
+.bell {
+  position: relative;
+  font-size: 16px;
+  padding: 6px 10px;
+}
+
+.bell-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  background: #ff7b7b;
+  color: #0f1115;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 0 6px;
+  min-width: 18px;
+  text-align: center;
+}
+
+.bell-menu {
+  position: absolute;
+  top: 40px;
+  right: 0;
+  width: 340px;
+  max-height: 420px;
+  overflow-y: auto;
+  background: #161920;
+  border: 1px solid #2a2f3a;
+  border-radius: 8px;
+  padding: 12px;
+  z-index: 20;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+.bell-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.bell-item {
+  padding: 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  border-bottom: 1px solid #222630;
+}
+
+.bell-item:hover {
+  background: #1f232c;
+}
+
+.bell-unread {
+  background: #1a2233;
+  border-left: 3px solid #8ab4ff;
+}

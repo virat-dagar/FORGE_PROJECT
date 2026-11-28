@@ -5,6 +5,7 @@ const { emitToProject } = require("../socket");
 const { recordActivity } = require("../utils/activity");
 const { nextCommentCode } = require("../utils/sequence");
 const { assertProjectAccess, sendAccessError } = require("../utils/access");
+const { notify } = require("../utils/notify");
 
 exports.listComments = async (req, res) => {
   const { taskId } = req.params;
@@ -55,6 +56,15 @@ exports.createComment = async (req, res) => {
     entityType: "COMMENT",
     entityId: comment._id,
     summary: `${req.user.name} added comment ${code}`,
+  });
+
+  await notify({
+    recipients: [task.createdBy, task.assignee],
+    actorId: req.user._id,
+    projectId: task.project,
+    taskId: task._id,
+    type: "COMMENT_ADDED",
+    summary: `${req.user.name} commented on "${task.title}"`,
   });
 
   res.status(201).json({ comment });

@@ -61,6 +61,8 @@ function initSocket(httpServer) {
   });
 
   io.on("connection", (socket) => {
+    socket.join(`user:${socket.userId}`);
+
     // Projects this socket has joined, so disconnect can clean up.
     socket.joinedProjects = new Set();
 
@@ -104,4 +106,8 @@ function emitToProject(projectId, event, payload) {
   if (io) io.to(`project:${projectId}`).emit(event, payload);
 }
 
-module.exports = { initSocket, emitToProject };
+function emitToUser(userId, event, payload) {
+  if (io) io.to(`user:${userId}`).emit(event, payload);
+}
+
+module.exports = { initSocket, emitToProject, emitToUser };

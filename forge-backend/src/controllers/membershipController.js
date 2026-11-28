@@ -3,6 +3,7 @@ const Membership = require("../models/Membership");
 const { assertProjectAccess, sendAccessError } = require("../utils/access");
 const { recordActivity } = require("../utils/activity");
 const mongoose = require("mongoose");
+const { notify } = require("../utils/notify");
 
 exports.listMembers = async (req, res) => {
   const check = await assertProjectAccess(
@@ -63,6 +64,14 @@ exports.inviteMember = async (req, res) => {
     entityType: "MEMBERSHIP",
     entityId: membership._id,
     summary: `${req.user.name} invited ${user.name} as ${role}`,
+  });
+
+  await notify({
+    recipients: [user._id],
+    actorId: req.user._id,
+    projectId: req.params.id,
+    type: "INVITED",
+    summary: `${req.user.name} invited you to a project as ${role}`,
   });
 };
 
