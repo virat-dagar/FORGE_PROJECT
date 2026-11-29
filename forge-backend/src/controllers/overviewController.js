@@ -2,6 +2,7 @@ const Membership = require("../models/Membership");
 const Project = require("../models/Project");
 const Task = require("../models/Task");
 const Activity = require("../models/Activity");
+const { onlineCount } = require("../socket");
 
 // GET /api/overview
 exports.getOverview = async (req, res) => {
@@ -53,6 +54,7 @@ exports.getOverview = async (req, res) => {
       prefix: project.prefix,
       myRole: roleByProject.get(String(project._id)),
       memberCount: memberMap.get(String(project._id)) || 0,
+      online: onlineCount(project._id),
       doneCount: projectProgress.doneCount,
       totalCount: projectProgress.totalCount,
       updatedAt: project.updatedAt,
@@ -74,7 +76,12 @@ exports.getOverview = async (req, res) => {
 
   res.json({
     overallPercent: totalTasks ? Math.round((doneTasks / totalTasks) * 100) : 0,
-    totals: { projects: projects.length, tasks: totalTasks, done: doneTasks },
+    totals: {
+      projects: projects.length,
+      tasks: totalTasks,
+      done: doneTasks,
+      online: projectSummaries.reduce((sum, project) => sum + project.online, 0),
+    },
     projects: projectSummaries,
     myTasks,
     activity,

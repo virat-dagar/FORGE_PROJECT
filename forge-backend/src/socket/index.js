@@ -34,6 +34,12 @@ function broadcastPresence(projectId) {
   if (io) io.to(`project:${projectId}`).emit("PRESENCE_UPDATED", { users });
 }
 
+// Number of distinct users currently in a project's room.
+function onlineCount(projectId) {
+  const room = presence.get(String(projectId));
+  return room ? room.size : 0;
+}
+
 function initSocket(httpServer) {
   io = new Server(httpServer, {
     cors: {
@@ -110,4 +116,4 @@ function emitToUser(userId, event, payload) {
   if (io) io.to(`user:${userId}`).emit(event, payload);
 }
 
-module.exports = { initSocket, emitToProject, emitToUser };
+module.exports = { initSocket, emitToProject, emitToUser, onlineCount };
