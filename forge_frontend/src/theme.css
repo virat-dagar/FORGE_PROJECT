@@ -394,3 +394,241 @@ body {
   color: var(--text);
   border: 1px solid var(--border);
 }
+
+/* ==========================================================
+   Redesign step 2: remaining screens use theme variables only
+   ========================================================== */
+
+/* ---------- Typography and base controls ---------- */
+
+body {
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 {
+  color: var(--text);
+}
+
+input,
+select,
+textarea,
+button {
+  font: inherit;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 7px 10px;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+
+input:focus,
+select:focus,
+textarea:focus,
+button:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted);
+}
+
+button:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Primary action buttons: the ones inside forms */
+.auth-form button[type="submit"],
+.inline button[type="submit"],
+.inline button:not(.link),
+.card button[type="submit"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.auth-form button[type="submit"]:hover,
+.inline button:not(.link):hover {
+  filter: brightness(1.08);
+  background: var(--accent);
+}
+
+/* ---------- Auth pages ---------- */
+
+.auth-page {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 28px;
+  max-width: 380px;
+}
+
+.auth-page h1 {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.auth-page .brand {
+  color: var(--accent);
+}
+
+/* ---------- Projects list ---------- */
+
+.project-card {
+  transition: border-color 120ms ease, transform 120ms ease;
+}
+
+.project-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.project-card-link strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* ---------- Dashboard ---------- */
+
+.stat-value {
+  color: var(--text);
+  letter-spacing: -0.01em;
+}
+
+.list-row {
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+.list-row:hover {
+  border-color: var(--accent);
+}
+
+.progress {
+  background: var(--surface-2);
+}
+
+/* ---------- Task detail drawer ---------- */
+
+.drawer-header h3 {
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.drawer-body label {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.drawer-body textarea,
+.drawer-body input,
+.drawer-body select {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* ---------- Invite inbox ---------- */
+
+.inbox {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+
+.invite-row strong {
+  color: var(--text);
+}
+
+.invite-actions button {
+  padding: 5px 10px;
+  font-size: 13px;
+}
+
+/* ---------- Links and small text ---------- */
+
+.link {
+  color: var(--accent);
+  border: none;
+  background: none;
+  padding: 0;
+}
+
+.link.danger {
+  color: var(--danger);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.error {
+  color: var(--danger);
+}
+
+/* ---------- Badges, pills, avatars use the accent ---------- */
+
+.badge {
+  background: var(--surface-2);
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+
+.badge-owner {
+  background: color-mix(in srgb, #e0a526 18%, var(--surface));
+  color: #b7791f;
+  border-color: transparent;
+}
+
+.badge-admin {
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface));
+  color: var(--accent);
+  border-color: transparent;
+}
+
+.badge-member {
+  background: color-mix(in srgb, #2fa86a 18%, var(--surface));
+  color: #1f8a55;
+  border-color: transparent;
+}
+
+.badge-viewer {
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+:root[data-theme="dark"] .badge-owner { color: #ffd27a; }
+:root[data-theme="dark"] .badge-member { color: #7fe0a3; }
+
+.avatar {
+  background: var(--surface-2);
+  color: var(--accent);
+  border: 1px solid var(--border);
+}
+
+/* ---------- Notification bell ---------- */
+
+.bell {
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.bell-badge {
+  background: var(--danger);
+  color: #ffffff;
+}
+
+.bell-head strong {
+  color: var(--text);
+}
