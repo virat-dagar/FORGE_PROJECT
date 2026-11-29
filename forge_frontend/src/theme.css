@@ -1131,3 +1131,116 @@ button:disabled {
 .sprint-row input {
   flex: 1;
 }
+
+
+/* ==========================================================
+   Login: split layout
+   ========================================================== */
+
+.login-shell {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 100vh;
+}
+
+.login-hero {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+}
+
+.login-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.login-badge {
+  align-self: flex-start;
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+
+.login-hero h1 {
+  font-size: 36px;
+  line-height: 1.15;
+  font-weight: 700;
+  margin: 8px 0 0;
+  letter-spacing: -0.02em;
+}
+
+.login-accent {
+  color: var(--accent);
+}
+
+.login-features {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.login-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px;
+}
+
+.login-form-wrap {
+  width: min(360px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.login-form-wrap h2 {
+  font-size: 22px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.login-form input {
+  width: 100%;
+  box-sizing: border-box;
+  height: 38px;
+}
+
+.login-form button.primary {
+  height: 40px;
+  margin-top: 8px;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.login-switch {
+  margin-top: 16px;
+  text-align: center;
+}
+
+@media (max-width: 800px) {
+  .login-shell { grid-template-columns: 1fr; }
+  .login-hero { display: none; }
+}
