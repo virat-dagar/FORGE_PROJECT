@@ -80,3 +80,29 @@ exports.getOverview = async (req, res) => {
     activity,
   });
 };
+
+// GET /api/progress: overall completion across the user's projects
+exports.getProgress = async (req, res) => {
+  const memberships = await Membership.find({ user: req.user._id, status: "ACCEPTED" });
+  const projectIds = memberships.map((m) => m.project);
+
+  const [counts] = await Task.aggregate([
+    { $match: { project: { $in: projectIds } } },
+    {
+      $group: {
+        _id: null,
+        totalCount: { $sum: 1 },
+        doneCount: { $sum: { $cond: [{ $eq: ["$status", "DONE"] }, 1, 0] } },
+      },
+    },
+  ]);
+
+  const totalCount = counts?.totalCount || 0;
+  const doneCount = counts?.doneCount || 0;
+
+  res.json({
+    percent: totalCount ? Math.round((doneCount / totalCount) * 100) : 0,
+    doneCount,
+    totalCount,
+  });
+};
