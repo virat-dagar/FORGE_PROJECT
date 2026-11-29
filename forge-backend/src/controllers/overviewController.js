@@ -15,7 +15,7 @@ exports.getOverview = async (req, res) => {
     memberships.map((membership) => [String(membership.project), membership.role]),
   );
 
-  const [projects, memberCounts, progress, assigned, activity] = await Promise.all([
+  const [projects, memberCounts, progress, assigned, created, activity] = await Promise.all([
     Project.find({ _id: { $in: projectIds } }).sort({ updatedAt: -1 }).lean(),
     Membership.aggregate([
       { $match: { project: { $in: projectIds }, status: "ACCEPTED" } },
@@ -32,6 +32,10 @@ exports.getOverview = async (req, res) => {
       },
     ]),
     Task.find({ project: { $in: projectIds }, assignee: req.user._id })
+      .sort({ updatedAt: -1 })
+      .limit(50)
+      .lean(),
+    Task.find({ project: { $in: projectIds }, createdBy: req.user._id })
       .sort({ updatedAt: -1 })
       .limit(50)
       .lean(),
@@ -84,6 +88,16 @@ exports.getOverview = async (req, res) => {
     },
     projects: projectSummaries,
     myTasks,
+    createdTasks: created.map((task) => ({
+      _id: task._id,
+      key: task.key,
+      title: task.title,
+      status: task.status,
+      priority: task.priority,
+      dueDate: task.dueDate,
+      project: task.project,
+      projectName: projectById.get(String(task.project))?.name || "Unknown",
+    })),
     activity,
   });
 };

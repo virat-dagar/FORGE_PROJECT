@@ -795,6 +795,14 @@ button:disabled {
   font-size: 13px;
 }
 
+.overview-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.donut-card { display: flex; flex-direction: column; align-items: center; }
+.donut-card p { margin: 4px 0 0; font-size: 12px; }
+.tabs { display: flex; gap: 4px; margin-bottom: 8px; }
+.tab { background: transparent; border: 1px solid transparent; font-size: 12px; padding: 4px 8px; }
+.tab.active { border-color: var(--border); background: var(--surface-2); }
+@media (max-width: 900px) { .overview-grid { grid-template-columns: 1fr; } }
+
 .project-progress {
   display: flex;
   flex-direction: column;
