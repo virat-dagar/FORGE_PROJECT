@@ -813,3 +813,118 @@ button:disabled {
 .project-progress .progress {
   width: 100%;
 }
+
+/* ==========================================================
+   App shell: workspace header, grouped nav, search
+   ========================================================== */
+
+.workspace {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 14px;
+}
+
+.workspace-mark {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.workspace-name {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.workspace-name + .muted,
+.workspace .muted {
+  font-size: 11px;
+}
+
+.nav-group-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  padding: 10px 8px 4px;
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nav a {
+  color: var(--muted);
+  text-decoration: none;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.nav a:hover,
+.nav a.active {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.sidebar-foot {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 8px 4px;
+  border-top: 1px solid var(--border);
+}
+
+.sidebar-foot > div:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+
+.user-name {
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.avatar.small {
+  width: 26px;
+  height: 26px;
+  font-size: 10px;
+}
+
+.search {
+  position: relative;
+  width: min(420px, 45vw);
+}
+
+.search input {
+  width: 100%;
+  padding-right: 48px;
+  height: 30px;
+  font-size: 13px;
+}
+
+.search kbd {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  translate: 0 -50%;
+  font-family: ui-monospace, monospace;
+  font-size: 11px;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0 5px;
+  pointer-events: none;
+}
