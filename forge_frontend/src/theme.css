@@ -774,6 +774,19 @@ button:disabled {
   color: var(--muted);
 }
 
+.description-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(480px, 100%);
+}
+
+.description-edit textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 13px;
+}
+
 .project-progress {
   display: flex;
   flex-direction: column;
@@ -972,4 +985,76 @@ button:disabled {
   flex-direction: column;
   gap: 8px;
   z-index: 30;
+}
+
+/* ==========================================================
+   Project header
+   ========================================================== */
+
+.project-head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.breadcrumb {
+  display: flex;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.breadcrumb a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.breadcrumb a:hover {
+  color: var(--text);
+}
+
+.breadcrumb-current {
+  color: var(--text);
+}
+
+.project-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.project-title h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.project-title p {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+
+.project-stats {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.project-progress-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(360px, 100%);
+}
+
+.progress-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
 }

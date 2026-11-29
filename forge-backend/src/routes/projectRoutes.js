@@ -4,6 +4,7 @@ const {
   listProjects,
   getProject,
   deleteProject,
+  updateProject,
 } = require("../controllers/projectController");
 const {
   listMembers,
@@ -29,6 +30,7 @@ router.post("/", createProject);
 router.get("/", listProjects);
 router.get("/:id", getProject);
 router.delete("/:id", deleteProject);
+router.patch("/:id", updateProject);
 
 router.get("/:id/members", listMembers);
 router.post("/:id/members", inviteMember);

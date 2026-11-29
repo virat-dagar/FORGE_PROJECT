@@ -75,3 +75,22 @@ exports.deleteProject = async (req, res) => {
 
   res.json({ message: "Project deleted" });
 };
+
+
+exports.updateProject = async (req, res) => {
+  const check = await assertProjectAccess(req.params.id, req.user._id, "ADMIN");
+  if (check.status) return sendAccessError(res, check);
+
+  const { name, description } = req.body;
+  const project = check.project;
+
+  if (name !== undefined) {
+    if (!name.trim())
+      return res.status(400).json({ message: "name cannot be empty" });
+    project.name = name.trim();
+  }
+  if (description !== undefined) project.description = description.trim();
+
+  await project.save();
+  res.json({ project });
+};

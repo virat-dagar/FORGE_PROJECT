@@ -28,6 +28,8 @@ export default function ProjectPage() {
   const [filterAssignee, setFilterAssignee] = useState("");
   const [filterPriority, setFilterPriority] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
+  const [editingProject, setEditingProject] = useState(false);
+  const [draftDescription, setDraftDescription] = useState("");
 
   // Load the project and its data
   useEffect(() => {
@@ -125,6 +127,10 @@ export default function ProjectPage() {
   const canWrite = myRole !== "VIEWER";
   const canDeleteTasks = myRole === "OWNER" || myRole === "ADMIN";
   const selectedTask = tasks.find((t) => t._id === selectedTaskId);
+  const doneCount = tasks.filter((t) => t.status === "DONE").length;
+  const progressPct = tasks.length
+    ? Math.round((doneCount / tasks.length) * 100)
+    : 0;
 
   function matchesFilters(t) {
     if (
@@ -179,6 +185,21 @@ export default function ProjectPage() {
     }
   }
 
+  async function saveProjectDescription() {
+    setError("");
+    try {
+      const d = await api(`/projects/${projectId}`, {
+        method: "PATCH",
+        token,
+        body: { description: draftDescription },
+      });
+      setProject((p) => ({ ...p, description: d.project.description }));
+      setEditingProject(false);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
   async function moveTask(taskId, direction) {
     setError("");
     try {
@@ -221,25 +242,78 @@ export default function ProjectPage() {
 
   return (
     <div>
-      <header className="project-header">
-        <Link to="/projects" className="muted">
-          ← Projects
-        </Link>
-        <h2>{project.name}</h2>
-        <span className={`badge badge-${myRole?.toLowerCase()}`}>{myRole}</span>
-        <div className="presence">
-          {present.map((u) => (
-            <span key={u._id} className="avatar" title={u.name}>
-              {u.name
-                .split(" ")
-                .map((w) => w[0])
-                .join("")
-                .slice(0, 2)
-                .toUpperCase()}
-            </span>
-          ))}
+      <div className="project-head">
+        <nav className="breadcrumb">
+          <Link to="/projects">Projects</Link>
+          <span>/</span>
+          <span className="breadcrumb-current">{project.name}</span>
+        </nav>
+
+        <div className="project-title-row">
+          <div className="project-title">
+            <h2>{project.name}</h2>
+            {editingProject ? (
+              <div className="description-edit">
+                <textarea
+                  rows={2}
+                  value={draftDescription}
+                  placeholder="Describe this project"
+                  onChange={(e) => setDraftDescription(e.target.value)}
+                />
+                <div className="delete-actions">
+                  <button onClick={saveProjectDescription}>Save</button>
+                  <button className="link" onClick={() => setEditingProject(false)}>Cancel</button>
+                </div>
+              </div>
+            ) : (
+              <p className="muted">
+                {project.description || "No description yet."}{" "}
+                {(myRole === "OWNER" || myRole === "ADMIN") && (
+                  <button
+                    className="link"
+                    onClick={() => {
+                      setDraftDescription(project.description || "");
+                      setEditingProject(true);
+                    }}
+                  >
+                    Edit
+                  </button>
+                )}
+              </p>
+            )}
+          </div>
+          <span className={`badge badge-${myRole?.toLowerCase()}`}>
+            {myRole}
+          </span>
         </div>
-      </header>
+
+        <div className="project-stats">
+          <div className="project-progress-block">
+            <div className="progress-label">
+              <span className="muted">Progress</span>
+              <span>{progressPct}%</span>
+            </div>
+            <div className="progress">
+              <span style={{ width: `${progressPct}%` }} />
+            </div>
+            <span className="muted">
+              {doneCount} of {tasks.length} tasks done
+            </span>
+          </div>
+          <div className="presence">
+            {present.map((u) => (
+              <span key={u._id} className="avatar" title={u.name}>
+                {u.name
+                  .split(" ")
+                  .map((w) => w[0])
+                  .join("")
+                  .slice(0, 2)
+                  .toUpperCase()}
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
 
       {canWrite && (
         <form onSubmit={createTask} className="inline">
