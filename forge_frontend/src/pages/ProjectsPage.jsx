@@ -70,6 +70,14 @@ export default function ProjectsPage() {
               <strong>{p.name}</strong>
               <span className="muted">{p.description || "No description"}</span>
             </Link>
+            {p.totalCount > 0 && (
+              <div className="project-progress">
+                <div className="progress">
+                  <span style={{ width: `${Math.round((p.doneCount / p.totalCount) * 100)}%` }} />
+                </div>
+                <span className="muted">{p.doneCount}/{p.totalCount} done</span>
+              </div>
+            )}
             <div className="project-card-foot">
               <span className={`badge badge-${p.myRole?.toLowerCase()}`}>
                 {p.myRole}

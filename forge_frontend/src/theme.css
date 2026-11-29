@@ -773,3 +773,13 @@ button:disabled {
   font-size: 11px;
   color: var(--muted);
 }
+
+.project-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.project-progress .progress {
+  width: 100%;
+}

@@ -34,20 +34,22 @@ exports.createProject = async (req, res) => {
 };
 
 exports.listProjects = async (req, res) => {
-  const memberships = await Membership.find({ user: req.user._id });
-  const ids = memberships.map((m) => m.project);
-  const projects = await Project.find({ _id: { $in: ids } }).sort({
-    createdAt: -1,
+  const memberships = await Membership.find({
+    user: req.user._id,
+    status: "ACCEPTED",
   });
-
-  // Include the caller's role so the UI can show it
-  const roleByProject = Object.fromEntries(
-    memberships.map((m) => [m.project.toString(), m.role]),
-  );
-  const result = projects.map((p) => ({
-    ...p.toObject(),
-    myRole: roleByProject[p._id.toString()],
-  }));
+  const ids = memberships.map((m) => m.project);
+  const roleByProject = new Map(memberships.map((m) => [String(m.project), m.role]));
+  const projects = await Project.find({ _id: { $in: ids } }).sort({ createdAt: -1 }).lean();
+  const counts = await Task.aggregate([
+    { $match: { project: { $in: ids } } },
+    { $group: { _id: "$project", totalCount: { $sum: 1 }, doneCount: { $sum: { $cond: [{ $eq: ["$status", "DONE"] }, 1, 0] } } } },
+  ]);
+  const countMap = new Map(counts.map((c) => [String(c._id), c]));
+  const result = projects.map((p) => {
+    const c = countMap.get(String(p._id)) || { totalCount: 0, doneCount: 0 };
+    return { ...p, myRole: roleByProject.get(String(p._id)), totalCount: c.totalCount, doneCount: c.doneCount };
+  });
 
   res.json({ projects: result });
 };
