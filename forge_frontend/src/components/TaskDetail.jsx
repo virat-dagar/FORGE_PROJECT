@@ -2,8 +2,29 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 
 const PRIORITIES = ["LOW", "MEDIUM", "HIGH", "URGENT"];
+const STATUSES = ["TODO", "IN_PROGRESS", "DONE"];
+const LABEL_PALETTE = [
+  "backend",
+  "frontend",
+  "ui",
+  "auth",
+  "perf",
+  "core",
+  "feature",
+  "bug",
+  "docs",
+  "audit",
+];
 
-export default function TaskDetail({ token, task, allTasks = [], canWrite, canAdmin, onClose, children }) {
+export default function TaskDetail({
+  token,
+  task,
+  allTasks = [],
+  canWrite,
+  canAdmin,
+  onClose,
+  children,
+}) {
   const [members, setMembers] = useState([]);
   const [form, setForm] = useState(toForm(task));
   const [error, setError] = useState("");
@@ -11,15 +32,18 @@ export default function TaskDetail({ token, task, allTasks = [], canWrite, canAd
   const [depIds, setDepIds] = useState(task.dependsOn || []);
   const [depError, setDepError] = useState("");
   const [versions, setVersions] = useState([]);
+  const [labels, setLabels] = useState(task.labels || []);
+  const [sprint, setSprint] = useState(task.sprint || "");
 
   // Reset the form only when a different task is opened.
-  // Live updates to the same task don't overwrite what the user is typing.
   useEffect(() => {
     setForm(toForm(task));
     setSaved(false);
     setError("");
     setDepIds(task.dependsOn || []);
     setDepError("");
+    setLabels(task.labels || []);
+    setSprint(task.sprint || "");
   }, [task._id]);
 
   useEffect(() => {
@@ -70,8 +94,57 @@ export default function TaskDetail({ token, task, allTasks = [], canWrite, canAd
     }
   }
 
+  async function changeStatus(status) {
+    setError("");
+    try {
+      await api(`/tasks/${task._id}`, {
+        method: "PATCH",
+        token,
+        body: { status },
+      });
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function saveLabels(next) {
+    setError("");
+    try {
+      await api(`/tasks/${task._id}`, {
+        method: "PATCH",
+        token,
+        body: { labels: next },
+      });
+      setLabels(next);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  function toggleLabel(label) {
+    const next = labels.includes(label)
+      ? labels.filter((l) => l !== label)
+      : [...labels, label].slice(0, 5);
+    saveLabels(next);
+  }
+
+  async function saveSprint() {
+    setError("");
+    try {
+      await api(`/tasks/${task._id}`, {
+        method: "PATCH",
+        token,
+        body: { sprint },
+      });
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
   function toggleDep(id) {
-    setDepIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+    setDepIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
   }
 
   async function saveDeps() {
@@ -104,8 +177,27 @@ export default function TaskDetail({ token, task, allTasks = [], canWrite, canAd
   return (
     <aside className="drawer">
       <div className="drawer-header">
-        <h3>Task</h3>
+        <span className="task-key">{task.key}</span>
         <button onClick={onClose}>Close</button>
+      </div>
+
+      <h3 className="panel-title">{task.title}</h3>
+
+      <div className="panel-status-row">
+        <select
+          value={task.status}
+          disabled={!canWrite}
+          onChange={(e) => changeStatus(e.target.value)}
+        >
+          {STATUSES.map((s) => (
+            <option key={s} value={s}>
+              {s.replace("_", " ")}
+            </option>
+          ))}
+        </select>
+        <span className={`prio prio-${task.priority?.toLowerCase()}`}>
+          {task.priority}
+        </span>
       </div>
 
       <form onSubmit={save} className="drawer-body">
@@ -159,39 +251,79 @@ export default function TaskDetail({ token, task, allTasks = [], canWrite, canAd
           disabled={!canWrite}
         />
 
-        <label>Depends on</label>
-        <div className="dep-list">
-          {allTasks
-            .filter((t) => t._id !== task._id)
-            .map((t) => (
-              <label key={t._id} className="dep-item">
-                <input
-                  type="checkbox"
-                  checked={depIds.includes(t._id)}
-                  disabled={!canAdmin}
-                  onChange={() => toggleDep(t._id)}
-                />
-                {t.title}
-              </label>
-            ))}
-          {allTasks.length <= 1 && <span className="muted">No other tasks yet.</span>}
-        </div>
-        {canAdmin && (allTasks.length > 1) && (
-          <button type="button" onClick={saveDeps}>Save dependencies</button>
-        )}
-        {depError && <p className="error">{depError}</p>}
-
         {canWrite && <button type="submit">Save</button>}
         {saved && <p className="muted">Saved</p>}
         {error && <p className="error">{error}</p>}
       </form>
+
+      <div className="panel-section">
+        <label>Labels</label>
+        <div className="label-row">
+          {LABEL_PALETTE.map((l) => (
+            <button
+              key={l}
+              type="button"
+              className={`label label-${l} ${labels.includes(l) ? "label-on" : ""}`}
+              disabled={!canWrite}
+              onClick={() => toggleLabel(l)}
+            >
+              {l}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="panel-section">
+        <label>Sprint</label>
+        <div className="sprint-row">
+          <input
+            value={sprint}
+            placeholder="e.g. Sprint 4"
+            disabled={!canWrite}
+            onChange={(e) => setSprint(e.target.value)}
+          />
+          {canWrite && (
+            <button type="button" onClick={saveSprint}>
+              Set
+            </button>
+          )}
+        </div>
+      </div>
+
+      <label>Depends on</label>
+      <div className="dep-list">
+        {allTasks
+          .filter((t) => t._id !== task._id)
+          .map((t) => (
+            <label key={t._id} className="dep-item">
+              <input
+                type="checkbox"
+                checked={depIds.includes(t._id)}
+                disabled={!canAdmin}
+                onChange={() => toggleDep(t._id)}
+              />
+              {t.title}
+            </label>
+          ))}
+        {allTasks.length <= 1 && (
+          <span className="muted">No other tasks yet.</span>
+        )}
+      </div>
+      {canAdmin && allTasks.length > 1 && (
+        <button type="button" onClick={saveDeps}>
+          Save dependencies
+        </button>
+      )}
+      {depError && <p className="error">{depError}</p>}
+
       <div className="history">
         <h4>History</h4>
         {versions.length === 0 && <p className="muted">No earlier versions.</p>}
         {versions.map((version) => (
           <div key={version._id} className="version">
             <div className="muted">
-              {version.editorName} · {new Date(version.createdAt).toLocaleString()}
+              {version.editorName} ·{" "}
+              {new Date(version.createdAt).toLocaleString()}
             </div>
             <div className="version-text">
               {version.description || <em>(empty)</em>}
