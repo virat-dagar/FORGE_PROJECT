@@ -8,6 +8,7 @@ const Comment = require("../models/Comment");
 const { validateDependencies, getBlockers } = require("../utils/dependencies");
 const { notify } = require("../utils/notify");
 const TaskVersion = require("../models/TaskVersion");
+const { nextIssueKey } = require("../utils/issueKey");
 
 const PRIORITIES = ["LOW", "MEDIUM", "HIGH", "URGENT"];
 
@@ -93,6 +94,7 @@ exports.createTask = async (req, res) => {
     .sort({ position: -1 })
     .select("position");
   const nextPosition = last ? last.position + 1 : 0;
+  const key = await nextIssueKey(projectId);
 
   const task = await Task.create({
     title,
@@ -104,6 +106,7 @@ exports.createTask = async (req, res) => {
     createdBy: req.user._id,
     dependsOn,
     position: nextPosition,
+    key,
   });
 
   emitToProject(projectId, "TASK_CREATED", { task });
@@ -114,7 +117,7 @@ exports.createTask = async (req, res) => {
     action: "TASK_CREATED",
     entityType: "TASK",
     entityId: task._id,
-    summary: `${req.user.name} created "${task.title}"`,
+    summary: `${req.user.name} created ${task.key} "${task.title}"`,
   });
 
   await notify({

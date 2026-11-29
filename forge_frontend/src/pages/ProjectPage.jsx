@@ -353,6 +353,7 @@ export default function ProjectPage() {
                         className={`task ${t._id === selectedTaskId ? "task-selected" : ""}`}
                         onClick={() => setSelectedTaskId(t._id)}
                       >
+                        <div className="task-key">{t.key}</div>
                         <div>{t.title}</div>
                         <div className="task-meta">
                           <span

@@ -1,9 +1,9 @@
 require("dotenv").config();
 const mongoose = require("mongoose");
-const User = require("./src/models/User");
-const Project = require("./src/models/Project");
-const Membership = require("./src/models/Membership");
-const Task = require("./src/models/Task");
+const User = require("../src/models/User");
+const Project = require("../src/models/Project");
+const Membership = require("../src/models/Membership");
+const Task = require("../src/models/Task");
 
 const PROJECTS = [
   {

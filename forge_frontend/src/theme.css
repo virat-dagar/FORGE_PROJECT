@@ -767,3 +767,9 @@ button:disabled {
     transition: none !important;
   }
 }
+
+.task-key {
+  font-family: ui-monospace, monospace;
+  font-size: 11px;
+  color: var(--muted);
+}
