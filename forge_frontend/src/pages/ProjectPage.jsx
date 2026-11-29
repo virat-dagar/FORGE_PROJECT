@@ -28,6 +28,8 @@ export default function ProjectPage() {
   const [filterAssignee, setFilterAssignee] = useState("");
   const [filterPriority, setFilterPriority] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
+  const [sortBy, setSortBy] = useState("position");
+  const [sortDir, setSortDir] = useState("asc");
   const [editingProject, setEditingProject] = useState(false);
   const [draftDescription, setDraftDescription] = useState("");
 
@@ -148,6 +150,33 @@ export default function ProjectPage() {
     if (filterPriority && t.priority !== filterPriority) return false;
     if (filterStatus && t.status !== filterStatus) return false;
     return true;
+  }
+
+  const PRIORITY_RANK = { URGENT: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
+
+  function sortTasks(list) {
+    const copy = [...list];
+    if (sortBy === "priority") {
+      copy.sort((a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]);
+    } else if (sortBy === "due") {
+      copy.sort((a, b) => {
+        if (!a.dueDate && !b.dueDate) return 0;
+        if (!a.dueDate) return 1;
+        if (!b.dueDate) return -1;
+        return new Date(a.dueDate) - new Date(b.dueDate);
+      });
+    } else if (sortBy === "title") {
+      copy.sort((a, b) => a.title.localeCompare(b.title));
+    } else {
+      copy.sort((a, b) => a.position - b.position);
+    }
+    if (sortDir === "desc") {
+      const dated = copy.filter((t) => sortBy !== "due" || t.dueDate);
+      const undated = copy.filter((t) => sortBy === "due" && !t.dueDate);
+      copy.length = 0;
+      copy.push(...dated.reverse(), ...undated);
+    }
+    return copy;
   }
 
   function blockersOf(task) {
@@ -315,19 +344,10 @@ export default function ProjectPage() {
         </div>
       </div>
 
-      {canWrite && (
-        <form onSubmit={createTask} className="inline">
-          <input
-            placeholder="New task title"
-            value={newTask}
-            onChange={(e) => setNewTask(e.target.value)}
-          />
-          <button type="submit">Add task</button>
-        </form>
-      )}
-
-      <div className="filter-bar">
+      <div className="board-toolbar">
+        <div className="toolbar-row">
         <input
+          className="toolbar-search"
           placeholder="Search tasks"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -363,6 +383,16 @@ export default function ProjectPage() {
           <option value="IN_PROGRESS">IN PROGRESS</option>
           <option value="DONE">DONE</option>
         </select>
+        <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+          <option value="position">Sort: Position</option>
+          <option value="priority">Sort: Priority</option>
+          <option value="due">Sort: Due date</option>
+          <option value="title">Sort: Title</option>
+        </select>
+        <select value={sortDir} onChange={(e) => setSortDir(e.target.value)}>
+          <option value="asc">Ascending</option>
+          <option value="desc">Descending</option>
+        </select>
         {(search || filterAssignee || filterPriority || filterStatus) && (
           <button
             className="link"
@@ -375,6 +405,13 @@ export default function ProjectPage() {
           >
             Clear
           </button>
+        )}
+        </div>
+        {canWrite && (
+          <form onSubmit={createTask} className="toolbar-add">
+            <input placeholder="New task title" value={newTask} onChange={(e) => setNewTask(e.target.value)} />
+            <button type="submit" className="primary">+ Issue</button>
+          </form>
         )}
       </div>
 
@@ -413,9 +450,7 @@ export default function ProjectPage() {
         <div className="main-col">
           <div className="board">
             {COLUMNS.map((col) => {
-              const list = tasks
-                .filter((t) => t.status === col && matchesFilters(t))
-                .sort((a, b) => a.position - b.position);
+              const list = sortTasks(tasks.filter((t) => t.status === col && matchesFilters(t)));
               return (
                 <div key={col} className="column">
                   <h3>{col.replace("_", " ")}</h3>

@@ -774,6 +774,14 @@ button:disabled {
   color: var(--muted);
 }
 
+.board-toolbar { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+.toolbar-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.toolbar-search { flex: 1; min-width: 180px; }
+.toolbar-row select { height: 32px; font-size: 13px; }
+.toolbar-add { display: flex; gap: 8px; }
+.toolbar-add input { flex: 1; }
+.toolbar-add button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; white-space: nowrap; }
+
 .description-edit {
   display: flex;
   flex-direction: column;
