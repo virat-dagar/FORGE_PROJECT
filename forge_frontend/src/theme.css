@@ -800,6 +800,18 @@ button:disabled {
   flex-direction: column;
   gap: 6px;
 }
+
+.column-head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.column-head h3 { margin: 0; }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.status-todo { background: var(--muted); }
+.status-in_progress { background: var(--accent); }
+.status-done { background: #2fa86a; }
+.column-count { margin-left: auto; font-size: 11px; color: var(--muted); background: var(--surface-2); border-radius: 999px; padding: 1px 7px; }
+.label-row { display: flex; flex-wrap: wrap; gap: 4px; }
+.label { font-size: 10px; padding: 1px 6px; border-radius: 4px; background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); }
+.card-foot { display: flex; align-items: center; justify-content: space-between; font-size: 11px; }
+.card-foot .avatar.small { width: 22px; height: 22px; font-size: 9px; }
 /* ==========================================================
    Fixed sidebar: only the main content scrolls
    ========================================================== */

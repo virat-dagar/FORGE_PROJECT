@@ -453,7 +453,11 @@ export default function ProjectPage() {
               const list = sortTasks(tasks.filter((t) => t.status === col && matchesFilters(t)));
               return (
                 <div key={col} className="column">
-                  <h3>{col.replace("_", " ")}</h3>
+                  <div className="column-head">
+                    <span className={`status-dot status-${col.toLowerCase()}`} />
+                    <h3>{col.replace("_", " ")}</h3>
+                    <span className="column-count">{tasks.filter((t) => t.status === col).length}</span>
+                  </div>
                   {list.map((t, i) => {
                     const blockers = blockersOf(t);
                     return (
@@ -473,6 +477,32 @@ export default function ProjectPage() {
                           {t.dueDate && (
                             <span className="muted">
                               Due {new Date(t.dueDate).toLocaleDateString()}
+                            </span>
+                          )}
+                        </div>
+                        {t.labels?.length > 0 && (
+                          <div className="label-row">
+                            {t.labels.map((label) => (
+                              <span key={label} className={`label label-${label}`}>{label}</span>
+                            ))}
+                          </div>
+                        )}
+                        <div className="card-foot">
+                          {t.assignee ? (
+                            <span className="avatar small" title={projectMembers.find((m) => m._id === t.assignee)?.name || "Assignee"}>
+                              {(projectMembers.find((m) => m._id === t.assignee)?.name || "?")
+                                .split(" ")
+                                .map((w) => w[0])
+                                .join("")
+                                .slice(0, 2)
+                                .toUpperCase()}
+                            </span>
+                          ) : (
+                            <span className="muted">Unassigned</span>
+                          )}
+                          {t.dependsOn?.length > 0 && (
+                            <span className="muted">
+                              {t.dependsOn.length} {t.dependsOn.length === 1 ? "dep" : "deps"}
                             </span>
                           )}
                         </div>
