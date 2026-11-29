@@ -1,0 +1,465 @@
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { api } from "../api";
+import { connectSocket } from "../socket";
+import { useAuth } from "../context/AuthContext";
+import MembersPanel from "../components/MembersPanel";
+import TaskDetail from "../components/TaskDetail";
+import ActivityFeed from "../components/ActivityFeed";
+import CommentsPanel from "../components/CommentsPanel";
+
+const COLUMNS = ["TODO", "IN_PROGRESS", "DONE"];
+
+export default function ProjectPage() {
+  const { projectId } = useParams();
+  const { token, user } = useAuth();
+
+  const [project, setProject] = useState(null);
+  const [tasks, setTasks] = useState([]);
+  const [activity, setActivity] = useState([]);
+  const [comments, setComments] = useState([]);
+  const [projectMembers, setProjectMembers] = useState([]);
+  const [present, setPresent] = useState([]);
+  const [selectedTaskId, setSelectedTaskId] = useState(null);
+  const [pendingDelete, setPendingDelete] = useState(null);
+  const [newTask, setNewTask] = useState("");
+  const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
+  const [filterAssignee, setFilterAssignee] = useState("");
+  const [filterPriority, setFilterPriority] = useState("");
+  const [filterStatus, setFilterStatus] = useState("");
+
+  // Load the project and its data
+  useEffect(() => {
+    setSelectedTaskId(null);
+    setError("");
+    api(`/projects/${projectId}`, { token })
+      .then((d) => setProject({ ...d.project, myRole: d.myRole }))
+      .catch((e) => setError(e.message));
+    api(`/projects/${projectId}/tasks`, { token })
+      .then((d) => setTasks(d.tasks))
+      .catch((e) => setError(e.message));
+    api(`/projects/${projectId}/activity?limit=50`, { token })
+      .then((d) => setActivity(d.activity))
+      .catch((e) => setError(e.message));
+    api(`/projects/${projectId}/members`, { token })
+      .then((d) =>
+        setProjectMembers(
+          d.members.map((m) => ({ _id: m.user._id, name: m.user.name })),
+        ),
+      )
+      .catch((e) => setError(e.message));
+  }, [projectId, token]);
+
+  // Live room: tasks, comments, activity, presence
+  useEffect(() => {
+    const socket = connectSocket(token);
+
+    socket.on("connect_error", (err) =>
+      setError("Live connection: " + err.message),
+    );
+    socket.on("connect", () => {
+      socket.emit("project:join", projectId, (ack) => {
+        if (!ack.ok) setError(ack.message);
+      });
+    });
+
+    socket.on("TASK_CREATED", ({ task }) =>
+      setTasks((prev) =>
+        prev.some((t) => t._id === task._id) ? prev : [...prev, task],
+      ),
+    );
+    socket.on("TASK_UPDATED", ({ task }) =>
+      setTasks((prev) => prev.map((t) => (t._id === task._id ? task : t))),
+    );
+    socket.on("TASK_DELETED", ({ taskId }) => {
+      setTasks((prev) => prev.filter((t) => t._id !== taskId));
+      setSelectedTaskId((cur) => (cur === taskId ? null : cur));
+    });
+    socket.on("COMMENT_CREATED", ({ comment }) =>
+      setComments((prev) =>
+        prev.some((c) => c._id === comment._id) ? prev : [...prev, comment],
+      ),
+    );
+    socket.on("COMMENT_UPDATED", ({ comment }) =>
+      setComments((prev) =>
+        prev.map((c) => (c._id === comment._id ? comment : c)),
+      ),
+    );
+    socket.on("ACTIVITY_CREATED", ({ activity: entry }) =>
+      setActivity((prev) =>
+        prev.some((a) => a._id === entry._id)
+          ? prev
+          : [entry, ...prev].slice(0, 100),
+      ),
+    );
+    socket.on("PRESENCE_UPDATED", ({ users }) => setPresent(users));
+
+    return () => {
+      socket.emit("project:leave", projectId);
+      socket.disconnect();
+      setPresent([]);
+    };
+  }, [projectId, token]);
+
+  // Comments for the open task
+  useEffect(() => {
+    if (!selectedTaskId) {
+      setComments([]);
+      return;
+    }
+    api(`/tasks/${selectedTaskId}/comments`, { token })
+      .then((d) => setComments(d.comments))
+      .catch((e) => setError(e.message));
+  }, [token, selectedTaskId]);
+
+  if (!project) {
+    return error ? (
+      <p className="error">{error}</p>
+    ) : (
+      <p className="muted">Loading project…</p>
+    );
+  }
+
+  const myRole = project.myRole;
+  const canWrite = myRole !== "VIEWER";
+  const canDeleteTasks = myRole === "OWNER" || myRole === "ADMIN";
+  const selectedTask = tasks.find((t) => t._id === selectedTaskId);
+
+  function matchesFilters(t) {
+    if (
+      search.trim() &&
+      !t.title.toLowerCase().includes(search.trim().toLowerCase())
+    )
+      return false;
+    if (filterAssignee === "__none__" && t.assignee) return false;
+    if (
+      filterAssignee &&
+      filterAssignee !== "__none__" &&
+      t.assignee !== filterAssignee
+    )
+      return false;
+    if (filterPriority && t.priority !== filterPriority) return false;
+    if (filterStatus && t.status !== filterStatus) return false;
+    return true;
+  }
+
+  function blockersOf(task) {
+    return task.dependsOn
+      .map((id) => tasks.find((t) => t._id === id))
+      .filter((d) => d && d.status !== "DONE");
+  }
+
+  async function createTask(e) {
+    e.preventDefault();
+    if (!newTask.trim()) return;
+    setError("");
+    try {
+      await api(`/projects/${projectId}/tasks`, {
+        method: "POST",
+        token,
+        body: { title: newTask },
+      });
+      setNewTask("");
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function setStatus(taskId, status) {
+    setError("");
+    try {
+      await api(`/tasks/${taskId}`, {
+        method: "PATCH",
+        token,
+        body: { status },
+      });
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function moveTask(taskId, direction) {
+    setError("");
+    try {
+      await api(`/tasks/${taskId}/move`, {
+        method: "POST",
+        token,
+        body: { direction },
+      });
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function requestDelete(task) {
+    setError("");
+    try {
+      const d = await api(`/tasks/${task._id}/dependents`, { token });
+      if (d.dependents.length === 0) {
+        if (!window.confirm(`Delete "${task.title}"?`)) return;
+        await runDelete(task._id, null);
+      } else {
+        setPendingDelete({ task, dependents: d.dependents });
+      }
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function runDelete(taskId, mode) {
+    setError("");
+    try {
+      const query = mode ? `?mode=${mode}` : "";
+      await api(`/tasks/${taskId}${query}`, { method: "DELETE", token });
+      setPendingDelete(null);
+      if (selectedTaskId === taskId) setSelectedTaskId(null);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  return (
+    <div>
+      <header className="project-header">
+        <Link to="/projects" className="muted">
+          ← Projects
+        </Link>
+        <h2>{project.name}</h2>
+        <span className={`badge badge-${myRole?.toLowerCase()}`}>{myRole}</span>
+        <div className="presence">
+          {present.map((u) => (
+            <span key={u._id} className="avatar" title={u.name}>
+              {u.name
+                .split(" ")
+                .map((w) => w[0])
+                .join("")
+                .slice(0, 2)
+                .toUpperCase()}
+            </span>
+          ))}
+        </div>
+      </header>
+
+      {canWrite && (
+        <form onSubmit={createTask} className="inline">
+          <input
+            placeholder="New task title"
+            value={newTask}
+            onChange={(e) => setNewTask(e.target.value)}
+          />
+          <button type="submit">Add task</button>
+        </form>
+      )}
+
+      <div className="filter-bar">
+        <input
+          placeholder="Search tasks"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <select
+          value={filterAssignee}
+          onChange={(e) => setFilterAssignee(e.target.value)}
+        >
+          <option value="">All assignees</option>
+          <option value="__none__">Unassigned</option>
+          {projectMembers.map((m) => (
+            <option key={m._id} value={m._id}>
+              {m.name}
+            </option>
+          ))}
+        </select>
+        <select
+          value={filterPriority}
+          onChange={(e) => setFilterPriority(e.target.value)}
+        >
+          <option value="">All priorities</option>
+          <option value="LOW">LOW</option>
+          <option value="MEDIUM">MEDIUM</option>
+          <option value="HIGH">HIGH</option>
+          <option value="URGENT">URGENT</option>
+        </select>
+        <select
+          value={filterStatus}
+          onChange={(e) => setFilterStatus(e.target.value)}
+        >
+          <option value="">All statuses</option>
+          <option value="TODO">TODO</option>
+          <option value="IN_PROGRESS">IN PROGRESS</option>
+          <option value="DONE">DONE</option>
+        </select>
+        {(search || filterAssignee || filterPriority || filterStatus) && (
+          <button
+            className="link"
+            onClick={() => {
+              setSearch("");
+              setFilterAssignee("");
+              setFilterPriority("");
+              setFilterStatus("");
+            }}
+          >
+            Clear
+          </button>
+        )}
+      </div>
+
+      {error && <p className="error">{error}</p>}
+
+      {pendingDelete && (
+        <div className="delete-box">
+          <p>
+            <strong>"{pendingDelete.task.title}"</strong> is a dependency for{" "}
+            {pendingDelete.dependents.length} task
+            {pendingDelete.dependents.length > 1 ? "s" : ""}:
+          </p>
+          <ul>
+            {pendingDelete.dependents.map((d) => (
+              <li key={d._id}>{d.title}</li>
+            ))}
+          </ul>
+          <div className="delete-actions">
+            <button onClick={() => runDelete(pendingDelete.task._id, "unlink")}>
+              Unlink them and delete this task
+            </button>
+            <button
+              className="danger-btn"
+              onClick={() => runDelete(pendingDelete.task._id, "cascade")}
+            >
+              Delete this task and its dependents
+            </button>
+            <button className="link" onClick={() => setPendingDelete(null)}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="project-layout">
+        <div className="main-col">
+          <div className="board">
+            {COLUMNS.map((col) => {
+              const list = tasks
+                .filter((t) => t.status === col && matchesFilters(t))
+                .sort((a, b) => a.position - b.position);
+              return (
+                <div key={col} className="column">
+                  <h3>{col.replace("_", " ")}</h3>
+                  {list.map((t, i) => {
+                    const blockers = blockersOf(t);
+                    return (
+                      <div
+                        key={t._id}
+                        className={`task ${t._id === selectedTaskId ? "task-selected" : ""}`}
+                        onClick={() => setSelectedTaskId(t._id)}
+                      >
+                        <div>{t.title}</div>
+                        <div className="task-meta">
+                          <span
+                            className={`prio prio-${t.priority?.toLowerCase()}`}
+                          >
+                            {t.priority}
+                          </span>
+                          {t.dueDate && (
+                            <span className="muted">
+                              Due {new Date(t.dueDate).toLocaleDateString()}
+                            </span>
+                          )}
+                        </div>
+                        {blockers.length > 0 && (
+                          <div className="blocked-by">
+                            Blocked by:{" "}
+                            {blockers.map((d) => d.title).join(", ")}
+                          </div>
+                        )}
+                        <select
+                          value={t.status}
+                          disabled={!canWrite}
+                          onClick={(e) => e.stopPropagation()}
+                          onChange={(e) => setStatus(t._id, e.target.value)}
+                        >
+                          {COLUMNS.map((s) => (
+                            <option key={s} value={s}>
+                              {s.replace("_", " ")}
+                            </option>
+                          ))}
+                        </select>
+                        {canWrite && (
+                          <div className="move-row">
+                            <button
+                              className="link"
+                              disabled={i === 0}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                moveTask(t._id, "UP");
+                              }}
+                            >
+                              ↑
+                            </button>
+                            <button
+                              className="link"
+                              disabled={i === list.length - 1}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                moveTask(t._id, "DOWN");
+                              }}
+                            >
+                              ↓
+                            </button>
+                          </div>
+                        )}
+                        {canDeleteTasks && (
+                          <button
+                            className="link danger"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              requestDelete(t);
+                            }}
+                          >
+                            Delete
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="side-col">
+          <MembersPanel
+            token={token}
+            projectId={projectId}
+            myRole={myRole}
+            myId={user?._id}
+          />
+          <ActivityFeed items={activity} />
+        </div>
+
+        {selectedTask && (
+          <div className="detail-col">
+            <TaskDetail
+              key={selectedTask._id}
+              token={token}
+              task={selectedTask}
+              allTasks={tasks}
+              canWrite={canWrite}
+              canAdmin={canDeleteTasks}
+              onClose={() => setSelectedTaskId(null)}
+            >
+              <CommentsPanel
+                token={token}
+                taskId={selectedTask._id}
+                comments={comments}
+                myId={user?._id}
+                canWrite={canWrite}
+              />
+            </TaskDetail>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,396 @@
+:root,
+:root[data-theme="dark"] {
+  --bg: #0b0d10;
+  --surface: #111418;
+  --surface-2: #171b21;
+  --border: #1f242c;
+  --text: #e6e8eb;
+  --muted: #8a919c;
+  --accent: #7c8cff;
+  --danger: #ff7b7b;
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #f1f3f6;
+  --border: #e2e5ea;
+  --text: #1b1f24;
+  --muted: #6b7380;
+  --accent: #4d5bd6;
+  --danger: #d43d3d;
+  color-scheme: light;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+.app-shell {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  min-height: 100vh;
+}
+
+.sidebar {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.brand {
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 4px 8px;
+}
+
+.sidebar nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sidebar nav a {
+  color: var(--muted);
+  text-decoration: none;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.sidebar nav a:hover,
+.sidebar nav a.active {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.sidebar-foot {
+  margin-top: auto;
+  padding: 8px;
+  font-size: 13px;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  margin-bottom: 0;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.content {
+  padding: 24px;
+  min-width: 0;
+}
+
+.icon-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+}
+
+.boot {
+  padding: 48px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.auth-page {
+  max-width: 360px;
+  margin: 96px auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.page-title {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0 0 16px;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.stat {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+}
+
+.stat-value {
+  font-size: 24px;
+  font-weight: 600;
+  margin-top: 4px;
+}
+
+.section {
+  margin-bottom: 28px;
+}
+
+.section h2 {
+  font-size: 12px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin: 0 0 10px;
+}
+
+.list-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-bottom: 6px;
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.list-row:hover {
+  background: var(--surface-2);
+}
+
+.list-row > span:first-child {
+  flex: 1;
+}
+
+.pill {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+
+.pill.danger {
+  color: var(--danger);
+}
+
+.progress {
+  width: 160px;
+  height: 6px;
+  background: var(--surface-2);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.project-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.project-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.project-card-link {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.project-card-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.project-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.project-header h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+/* ---------- Board and cards follow the theme ---------- */
+
+.column {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.column h3 {
+  color: var(--muted);
+}
+
+.task {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.task-selected {
+  outline: 1px solid var(--accent);
+}
+
+.task select,
+.task button,
+.task input {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.blocked-by {
+  color: #b7791f;
+}
+
+:root[data-theme="dark"] .blocked-by {
+  color: #ffd27a;
+}
+
+.prio {
+  background: var(--surface);
+}
+
+.prio-urgent {
+  background: rgba(255, 123, 123, 0.12);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+/* ---------- Side panels follow the theme ---------- */
+
+.members,
+.feed,
+.inbox,
+.drawer,
+.comments,
+.history,
+.delete-box,
+.bell-menu {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.members h3,
+.feed h3,
+.inbox h3,
+.comments h4,
+.history h4,
+.column h3 {
+  color: var(--muted);
+}
+
+.feed-item,
+.member,
+.version,
+.comment,
+.invite-row,
+.bell-item {
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+}
+
+.feed-item:hover,
+.bell-item:hover {
+  background: var(--surface-2);
+}
+
+.bell-unread {
+  background: var(--surface-2);
+  border-left: 3px solid var(--accent);
+}
+
+.feed-denied,
+.feed-denied > div > div:first-child {
+  color: var(--danger);
+}
+
+.feed-icon {
+  color: var(--accent);
+}
+
+.comment-code {
+  background: var(--surface-2);
+  color: var(--accent);
+}
+
+.comment-body,
+.version-text {
+  color: var(--text);
+}
+
+.dep-item {
+  color: var(--text);
+}
+
+.delete-box {
+  background: var(--surface-2);
+  border-color: var(--danger);
+}
+
+.danger-btn {
+  background: var(--surface-2);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.task select,
+.task button,
+.task input,
+.members input,
+.members select,
+.comment-form textarea,
+.comment-edit textarea,
+.drawer-body input,
+.drawer-body select,
+.drawer-body textarea {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+}

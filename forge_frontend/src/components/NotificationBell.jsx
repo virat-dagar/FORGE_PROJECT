@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
+import { connectSocket } from "../socket";
 
 export default function NotificationBell({ token, onOpenProject }) {
   const [items, setItems] = useState([]);
@@ -18,6 +19,13 @@ export default function NotificationBell({ token, onOpenProject }) {
 
   useEffect(() => {
     load();
+  }, [token]);
+
+  useEffect(() => {
+    if (!token) return;
+    const socket = connectSocket(token);
+    socket.on("NOTIFICATION_CREATED", () => load());
+    return () => socket.disconnect();
   }, [token]);
 
   async function openItem(notification) {
