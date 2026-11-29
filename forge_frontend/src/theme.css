@@ -779,6 +779,36 @@ button:disabled {
   flex-direction: column;
   gap: 6px;
 }
+/* ==========================================================
+   Fixed sidebar: only the main content scrolls
+   ========================================================== */
+
+.app-shell {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  border-right: 1px solid var(--border);
+}
+
+.main {
+  height: 100vh;
+  overflow-y: auto;
+  min-width: 0;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
 
 .project-progress .progress {
   width: 100%;
