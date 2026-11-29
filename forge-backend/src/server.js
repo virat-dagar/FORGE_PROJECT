@@ -25,6 +25,7 @@ app.use("/api/projects", require("./routes/projectRoutes"));
 app.use("/api", require("./routes/taskRoutes"));
 app.use("/api", require("./routes/commentRoutes"));
 app.use("/api", require("./routes/notificationRoutes"));
+app.use("/api", require("./routes/overviewRoutes"));
 
 const server = http.createServer(app);
 initSocket(server);
