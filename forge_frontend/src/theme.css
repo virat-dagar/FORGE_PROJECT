@@ -632,3 +632,138 @@ button:disabled {
 .bell-head strong {
   color: var(--text);
 }
+
+/* ==========================================================
+   Board: dense cards, motion limited to colour
+   ========================================================== */
+
+.board {
+  gap: 10px;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  min-height: 240px;
+  border-radius: 8px;
+}
+
+.column h3 {
+  margin: 2px 4px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+/* Card: compact, colour-only hover, no movement */
+.task {
+  gap: 6px;
+  padding: 8px 10px;
+  margin-bottom: 0;
+  border-radius: 6px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  transition-property: background-color, border-color;
+  transition-duration: 120ms;
+  transition-timing-function: ease;
+}
+
+.task:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+
+/* Wide surface: press changes background, not scale */
+.task:active {
+  background: color-mix(in srgb, var(--surface-2) 88%, var(--text));
+}
+
+.task-selected {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  outline: none;
+}
+
+/* Title */
+.task > div:first-child {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+/* Priority and due date on one line */
+.task-meta {
+  gap: 6px;
+  font-size: 11px;
+}
+
+.prio {
+  padding: 1px 5px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  border-radius: 4px;
+}
+
+.blocked-by {
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+/* Dense controls: no transition, no scale, darken on press */
+.task select,
+.task button {
+  transition: none;
+  height: 26px;
+  padding: 0 6px;
+  font-size: 12px;
+  border-radius: 5px;
+}
+
+.task select {
+  width: 100%;
+}
+
+.task button:active:not(:disabled) {
+  background: var(--border);
+}
+
+.task > .link.danger {
+  align-self: flex-start;
+  font-size: 11px;
+  height: auto;
+  padding: 0;
+  border: none;
+}
+
+/* Arrows: small visible control, larger clickable area */
+.move-row {
+  gap: 4px;
+}
+
+.move-row button {
+  position: relative;
+  width: 28px;
+  padding: 0;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.move-row button::before {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: max(100%, 32px);
+  height: max(100%, 32px);
+  translate: -50% -50%;
+}
+
+/* Reduced motion: no colour transitions at all */
+@media (prefers-reduced-motion: reduce) {
+  .task,
+  .task * {
+    transition: none !important;
+  }
+}
