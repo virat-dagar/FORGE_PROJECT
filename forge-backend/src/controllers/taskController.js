@@ -64,6 +64,7 @@ exports.createTask = async (req, res) => {
     assignee = null,
     dueDate = null,
     dependsOn = [],
+    sprint,
   } = req.body;
 
   if (!title || !title.trim()) {
@@ -113,6 +114,7 @@ exports.createTask = async (req, res) => {
     position: nextPosition,
     key,
     labels,
+    sprint: sprint || "",
   });
 
   emitToProject(projectId, "TASK_CREATED", { task });
@@ -154,7 +156,7 @@ exports.listTasks = async (req, res) => {
 
 exports.updateTask = async (req, res) => {
   const { taskId } = req.params;
-  const { title, description, status, priority, assignee, dueDate, dependsOn, labels } = req.body;
+  const { title, description, status, priority, assignee, dueDate, dependsOn, labels, sprint } = req.body;
   if (!mongoose.isValidObjectId(taskId)) {
     return res.status(404).json({ message: "Task not found" });
   }
@@ -226,6 +228,7 @@ exports.updateTask = async (req, res) => {
   if (priority !== undefined) task.priority = priority;
   if (assignee !== undefined) task.assignee = assignee || null;
   if (dueDate !== undefined) task.dueDate = dueDate ? new Date(dueDate) : null;
+  if (sprint !== undefined) task.sprint = String(sprint).trim();
 
   try {
     await task.save();
