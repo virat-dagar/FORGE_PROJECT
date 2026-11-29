@@ -1,15 +1,17 @@
+/* Layout, spacing, and sizing only. Colors live in theme.css. */
+
+* {
+  box-sizing: border-box;
+}
+
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
-  background: #0f1115;
-  color: #e6e6e6;
 }
 
 .page {
   padding: 24px;
   max-width: 1400px;
   margin: 0 auto;
-  box-sizing: border-box;
 }
 
 .narrow {
@@ -28,26 +30,11 @@ header h2 {
   margin: 0 auto 0 0;
 }
 
-input,
-select,
-button,
-textarea {
-  padding: 8px 10px;
-  border-radius: 6px;
-  border: 1px solid #333;
-  background: #1a1d24;
-  color: #e6e6e6;
-  font-family: inherit;
-}
-
 button {
   cursor: pointer;
 }
 
 .link {
-  background: none;
-  border: none;
-  color: #8ab4ff;
   padding: 0;
 }
 
@@ -67,77 +54,10 @@ button {
   flex: 1;
 }
 
-.filter-bar {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 16px;
-}
-
-.filter-bar input {
-  flex: 1;
-  min-width: 180px;
-}
-
-.error {
-  color: #ff7b7b;
-}
-
-.muted {
-  color: #7d8594;
-  font-size: 12px;
-}
-
-.danger {
-  color: #ff7b7b;
-}
-
 .badge {
   font-size: 11px;
   padding: 2px 8px;
   border-radius: 999px;
-  background: #262b36;
-  color: #c9d1d9;
-}
-
-.badge-owner {
-  background: #4b3a14;
-  color: #ffd27a;
-}
-
-.badge-admin {
-  background: #1d3a5c;
-  color: #8ab4ff;
-}
-
-.badge-member {
-  background: #1f3b2d;
-  color: #7fe0a3;
-}
-
-.badge-viewer {
-  background: #2a2a2a;
-  color: #9aa4b2;
-}
-
-.presence {
-  display: flex;
-  gap: 4px;
-}
-
-.avatar {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: #262b36;
-  color: #8ab4ff;
-  font-size: 11px;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid #333;
-  padding: 0;
 }
 
 .projects {
@@ -146,7 +66,6 @@ button {
 }
 
 .projects li {
-  background: #161920;
   padding: 12px;
   border-radius: 8px;
   margin-bottom: 8px;
@@ -192,7 +111,6 @@ button {
 }
 
 .column {
-  background: #161920;
   border-radius: 8px;
   padding: 12px;
   min-height: 300px;
@@ -200,13 +118,12 @@ button {
 
 .column h3 {
   margin-top: 0;
-  font-size: 14px;
+  font-size: 12px;
   text-transform: uppercase;
-  color: #9aa4b2;
+  letter-spacing: 0.04em;
 }
 
 .task {
-  background: #1f232c;
   border-radius: 6px;
   padding: 10px;
   margin-bottom: 8px;
@@ -214,10 +131,6 @@ button {
   flex-direction: column;
   gap: 8px;
   cursor: pointer;
-}
-
-.task-selected {
-  outline: 1px solid #8ab4ff;
 }
 
 .task-meta {
@@ -231,39 +144,29 @@ button {
   font-size: 11px;
   padding: 2px 6px;
   border-radius: 4px;
-  background: #262b36;
 }
 
-.prio-low {
-  color: #9aa4b2;
+.move-row {
+  display: flex;
+  gap: 8px;
 }
 
-.prio-medium {
-  color: #8ab4ff;
-}
-
-.prio-high {
-  color: #ffd27a;
-}
-
-.prio-urgent {
-  color: #ff7b7b;
-  background: #3b1c1c;
+.move-row button:disabled {
+  cursor: default;
 }
 
 /* ---------- Members ---------- */
 
 .members {
-  background: #161920;
   border-radius: 8px;
   padding: 12px;
 }
 
 .members h3 {
   margin-top: 0;
-  font-size: 14px;
+  font-size: 12px;
   text-transform: uppercase;
-  color: #9aa4b2;
+  letter-spacing: 0.04em;
 }
 
 .members ul {
@@ -277,7 +180,6 @@ button {
   align-items: center;
   gap: 8px;
   padding: 8px 0;
-  border-bottom: 1px solid #222630;
 }
 
 .member > div:first-child {
@@ -294,16 +196,15 @@ button {
 /* ---------- Activity feed ---------- */
 
 .feed {
-  background: #161920;
   border-radius: 8px;
   padding: 12px;
 }
 
 .feed h3 {
   margin-top: 0;
-  font-size: 14px;
+  font-size: 12px;
   text-transform: uppercase;
-  color: #9aa4b2;
+  letter-spacing: 0.04em;
 }
 
 .feed ul {
@@ -318,29 +219,19 @@ button {
   display: flex;
   gap: 10px;
   padding: 8px 0;
-  border-bottom: 1px solid #222630;
   font-size: 13px;
 }
 
 .feed-icon {
   width: 18px;
   text-align: center;
-  color: #8ab4ff;
-}
-
-.feed-denied .feed-icon,
-.feed-denied > div > div:first-child {
-  color: #ff7b7b;
 }
 
 /* ---------- Task detail panel ---------- */
 
 .drawer {
-  background: #13161c;
-  border: 1px solid #222630;
   border-radius: 8px;
   padding: 16px;
-  box-sizing: border-box;
 }
 
 .drawer-header {
@@ -361,19 +252,11 @@ button {
 }
 
 .drawer-body label {
-  font-size: 12px;
-  color: #9aa4b2;
   margin-top: 8px;
 }
 
 .drawer-body textarea {
   width: 100%;
-  box-sizing: border-box;
-}
-
-.blocked-by {
-  font-size: 12px;
-  color: #ffd27a;
 }
 
 .dep-list {
@@ -389,27 +272,25 @@ button {
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  color: #c9d1d9;
 }
 
-/* ---------- Comments ---------- */
+/* ---------- Comments and history ---------- */
 
 .comments {
   margin-top: 16px;
-  border-top: 1px solid #222630;
   padding-top: 12px;
 }
 
-.comments h4 {
+.comments h4,
+.history h4 {
   margin: 0 0 8px;
-  font-size: 13px;
+  font-size: 12px;
   text-transform: uppercase;
-  color: #9aa4b2;
+  letter-spacing: 0.04em;
 }
 
 .comment {
   padding: 8px 0;
-  border-bottom: 1px solid #222630;
   font-size: 13px;
 }
 
@@ -423,10 +304,8 @@ button {
 .comment-code {
   font-family: ui-monospace, monospace;
   font-size: 11px;
-  background: #262b36;
   padding: 1px 6px;
   border-radius: 4px;
-  color: #8ab4ff;
 }
 
 .comment-body {
@@ -445,7 +324,6 @@ button {
 .comment-form textarea,
 .comment-edit textarea {
   width: 100%;
-  box-sizing: border-box;
 }
 
 .comment-actions {
@@ -453,39 +331,38 @@ button {
   gap: 8px;
 }
 
-/* ---------- Narrow screens: stack ----------*/
+.history {
+  margin-top: 16px;
+  padding-top: 12px;
+}
 
-.inbox {
-  background: #161920;
-  border: 1px solid #2a3a5c;
-  border-radius: 8px;
-  padding: 12px;
+.version {
+  padding: 8px 0;
+  font-size: 13px;
+}
+
+.version-text {
+  margin: 4px 0;
+  white-space: pre-wrap;
+}
+
+/* ---------- Filters ---------- */
+
+.filter-bar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
   margin-bottom: 16px;
 }
 
-.inbox h3 {
-  margin: 0 0 8px;
-  font-size: 14px;
-  text-transform: uppercase;
-  color: #8ab4ff;
+.filter-bar input {
+  flex: 1;
+  min-width: 180px;
 }
 
-.invite-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 8px 0;
-  border-bottom: 1px solid #222630;
-}
-
-.invite-actions {
-  display: flex;
-  gap: 8px;
-}
+/* ---------- Delete confirmation ---------- */
 
 .delete-box {
-  background: #1c1416;
-  border: 1px solid #5c2a2a;
   border-radius: 8px;
   padding: 12px 16px;
   margin-bottom: 16px;
@@ -498,7 +375,6 @@ button {
 .delete-box ul {
   margin: 0 0 12px;
   padding-left: 20px;
-  color: #c9d1d9;
 }
 
 .delete-actions {
@@ -508,45 +384,50 @@ button {
   flex-wrap: wrap;
 }
 
-.danger-btn {
-  background: #3b1c1c;
-  border-color: #5c2a2a;
-  color: #ff7b7b;
+/* ---------- Presence ---------- */
+
+.presence {
+  display: flex;
+  gap: 4px;
 }
 
-.move-row {
+.avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+/* ---------- Inbox, bell, and small widgets ---------- */
+
+.inbox {
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 16px;
+}
+
+.inbox h3 {
+  margin: 0 0 8px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.invite-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+}
+
+.invite-actions {
   display: flex;
   gap: 8px;
-}
-
-.move-row button:disabled {
-  opacity: 0.3;
-  cursor: default;
-}
-
-.history {
-  margin-top: 16px;
-  border-top: 1px solid #222630;
-  padding-top: 12px;
-}
-
-.history h4 {
-  margin: 0 0 8px;
-  font-size: 13px;
-  text-transform: uppercase;
-  color: #9aa4b2;
-}
-
-.version {
-  padding: 8px 0;
-  border-bottom: 1px solid #222630;
-  font-size: 13px;
-}
-
-.version-text {
-  margin: 4px 0;
-  white-space: pre-wrap;
-  color: #c9d1d9;
 }
 
 .bell-wrap {
@@ -563,8 +444,6 @@ button {
   position: absolute;
   top: -4px;
   right: -4px;
-  background: #ff7b7b;
-  color: #0f1115;
   font-size: 11px;
   font-weight: 700;
   border-radius: 999px;
@@ -580,12 +459,10 @@ button {
   width: 340px;
   max-height: 420px;
   overflow-y: auto;
-  background: #161920;
-  border: 1px solid #2a2f3a;
   border-radius: 8px;
   padding: 12px;
   z-index: 20;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
 }
 
 .bell-head {
@@ -600,14 +477,8 @@ button {
   border-radius: 6px;
   cursor: pointer;
   font-size: 13px;
-  border-bottom: 1px solid #222630;
 }
 
-.bell-item:hover {
-  background: #1f232c;
-}
-
-.bell-unread {
-  background: #1a2233;
-  border-left: 3px solid #8ab4ff;
+.blocked-by {
+  font-size: 12px;
 }
