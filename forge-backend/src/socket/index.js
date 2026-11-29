@@ -31,7 +31,11 @@ function broadcastPresence(projectId) {
   const users = room
     ? [...room.entries()].map(([id, entry]) => ({ _id: id, name: entry.name }))
     : [];
-  if (io) io.to(`project:${projectId}`).emit("PRESENCE_UPDATED", { users });
+  const payload = { projectId: String(projectId), users };
+  if (io) {
+    io.to(`project:${projectId}`).emit("PRESENCE_UPDATED", payload);
+    io.to(`watch:${projectId}`).emit("PRESENCE_UPDATED", payload);
+  }
 }
 
 // Number of distinct users currently in a project's room.
@@ -71,6 +75,18 @@ function initSocket(httpServer) {
 
     // Projects this socket has joined, so disconnect can clean up.
     socket.joinedProjects = new Set();
+
+    socket.on("overview:watch", async (projectIds, ack) => {
+      const allowed = [];
+      for (const id of projectIds) {
+        const check = await assertProjectAccess(id, socket.userId, "VIEWER");
+        if (!check.status) {
+          socket.join(`watch:${id}`);
+          allowed.push(id);
+        }
+      }
+      ack?.({ ok: true, allowed });
+    });
 
     socket.on("project:join", async (projectId, ack) => {
       const check = await assertProjectAccess(
