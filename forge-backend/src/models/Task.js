@@ -11,6 +11,7 @@ const taskSchema = new mongoose.Schema(
     },
     position: { type: Number, default: 0 },
     key: { type: String, index: true },
+    labels: { type: [String], default: [] },
     priority: {
       type: String,
       enum: ["LOW", "MEDIUM", "HIGH", "URGENT"],

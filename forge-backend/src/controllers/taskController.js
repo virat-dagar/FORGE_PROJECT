@@ -9,6 +9,7 @@ const { validateDependencies, getBlockers } = require("../utils/dependencies");
 const { notify } = require("../utils/notify");
 const TaskVersion = require("../models/TaskVersion");
 const { nextIssueKey } = require("../utils/issueKey");
+const { validateLabels, LABEL_PALETTE } = require("../utils/labels");
 
 const PRIORITIES = ["LOW", "MEDIUM", "HIGH", "URGENT"];
 
@@ -87,6 +88,10 @@ exports.createTask = async (req, res) => {
   });
   if (error) return res.status(400).json({ message: error });
 
+  const labels = req.body.labels || [];
+  const labelError = validateLabels(labels);
+  if (labelError) return res.status(400).json({ message: labelError });
+
   const depError = await validateDependencies(projectId, null, dependsOn);
   if (depError) return res.status(400).json({ message: depError });
 
@@ -107,6 +112,7 @@ exports.createTask = async (req, res) => {
     dependsOn,
     position: nextPosition,
     key,
+    labels,
   });
 
   emitToProject(projectId, "TASK_CREATED", { task });
@@ -148,7 +154,7 @@ exports.listTasks = async (req, res) => {
 
 exports.updateTask = async (req, res) => {
   const { taskId } = req.params;
-  const { title, description, status, priority, assignee, dueDate, dependsOn } = req.body;
+  const { title, description, status, priority, assignee, dueDate, dependsOn, labels } = req.body;
   if (!mongoose.isValidObjectId(taskId)) {
     return res.status(404).json({ message: "Task not found" });
   }
@@ -165,6 +171,12 @@ exports.updateTask = async (req, res) => {
     dueDate,
   });
   if (error) return res.status(400).json({ message: error });
+
+  if (labels !== undefined) {
+    const labelError = validateLabels(labels);
+    if (labelError) return res.status(400).json({ message: labelError });
+    task.labels = labels;
+  }
 
   if (status === "IN_PROGRESS" || status === "DONE") {
     const blockers = await getBlockers(task._id);

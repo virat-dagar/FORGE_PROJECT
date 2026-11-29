@@ -19,6 +19,9 @@ app.use(express.json());
 app.get("/api/health", (req, res) => {
   res.json({ ok: true, service: "forge-backend" });
 });
+app.get("/api/labels", (req, res) =>
+  res.json({ labels: require("./utils/labels").LABEL_PALETTE }),
+);
 
 app.use("/api/auth", require("./routes/authRoutes"));
 app.use("/api/projects", require("./routes/projectRoutes"));
